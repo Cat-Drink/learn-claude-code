@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>s06 Subagent 学习复习笔记</title>
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: rgba(255,255,255,.075);
+      --panel-2: rgba(255,255,255,.11);
+      --text: #eef4ff;
+      --muted: #9ba9c4;
+      --line: rgba(255,255,255,.16);
+      --cyan: #62e6ff;
+      --violet: #a98bff;
+      --amber: #ffc15e;
+      --green: #7bf1a8;
+      --red: #ff6b7a;
+      --shadow: 0 30px 100px rgba(0,0,0,.42);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Avenir Next", "Trebuchet MS", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(98,230,255,.22), transparent 30rem),
+        radial-gradient(circle at 86% 12%, rgba(169,139,255,.24), transparent 28rem),
+        radial-gradient(circle at 50% 95%, rgba(255,193,94,.15), transparent 32rem),
+        var(--bg);
+      line-height: 1.72;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 20%, black, transparent 72%);
+    }
+
+    .wrap {
+      width: min(1180px, calc(100vw - 36px));
+      margin: 0 auto;
+      padding: 42px 0 72px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 470px;
+      padding: clamp(28px, 5vw, 56px);
+      border: 1px solid var(--line);
+      border-radius: 34px;
+      background: linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.035));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero::after {
+      content: "SUBAGENT";
+      position: absolute;
+      right: -18px;
+      bottom: -40px;
+      color: rgba(255,255,255,.05);
+      font-size: clamp(76px, 14vw, 176px);
+      font-weight: 900;
+      letter-spacing: -.08em;
+      line-height: .8;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 13px;
+      border: 1px solid rgba(98,230,255,.35);
+      border-radius: 999px;
+      color: var(--cyan);
+      background: rgba(98,230,255,.08);
+      font: 800 12px/1 "Courier New", monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 7px rgba(123,241,168,.13), 0 0 28px rgba(123,241,168,.9);
+    }
+
+    h1, h2, h3 { margin: 0; line-height: 1.08; }
+    h1 {
+      max-width: 870px;
+      margin-top: 22px;
+      font-size: clamp(48px, 8vw, 98px);
+      letter-spacing: -.075em;
+    }
+
+    .lead {
+      max-width: 760px;
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: clamp(18px, 2.1vw, 24px);
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-top: 38px;
+    }
+
+    .terminal, .quote, .card, .section {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+    }
+
+    .terminal {
+      padding: 22px;
+      border-radius: 24px;
+      color: #dff9ff;
+      font-family: "Courier New", monospace;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+    }
+
+    .terminal span { display: block; margin: 7px 0; }
+    .cyan { color: var(--cyan); }
+    .violet { color: var(--violet); }
+    .green { color: var(--green); }
+    .amber { color: var(--amber); }
+
+    .quote {
+      padding: 24px;
+      border-radius: 24px;
+      font-size: 18px;
+    }
+
+    .quote strong { color: var(--amber); }
+
+    .section {
+      margin-top: 28px;
+      padding: clamp(24px, 4vw, 38px);
+      border-radius: 30px;
+      box-shadow: 0 18px 70px rgba(0,0,0,.24);
+    }
+
+    .section h2 {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      margin-bottom: 22px;
+      font-size: clamp(28px, 4.3vw, 48px);
+      letter-spacing: -.055em;
+    }
+
+    .num {
+      display: inline-grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      color: #071019;
+      font: 900 15px/1 "Courier New", monospace;
+      letter-spacing: 0;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      padding: 22px;
+      border-radius: 24px;
+      min-height: 170px;
+      transition: transform .22s ease, background .22s ease;
+    }
+
+    .card:hover { transform: translateY(-4px); background: var(--panel-2); }
+    .card h3 { color: var(--cyan); font-size: 22px; margin-bottom: 10px; }
+    .card p { margin: 0; color: var(--muted); }
+
+    code, pre { font-family: "Cascadia Code", "SFMono-Regular", "Courier New", monospace; }
+    code {
+      padding: 2px 7px;
+      border-radius: 8px;
+      background: rgba(98,230,255,.11);
+      color: #bdf5ff;
+    }
+
+    pre {
+      overflow: auto;
+      margin: 0;
+      padding: 22px;
+      border: 1px solid rgba(98,230,255,.18);
+      border-radius: 22px;
+      background: rgba(0,0,0,.36);
+      color: #eaf7ff;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .flow {
+      display: grid;
+      gap: 12px;
+    }
+
+    .flow-row {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .flow-label {
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      border-radius: 18px;
+      color: #071019;
+      background: var(--cyan);
+      font-weight: 900;
+    }
+
+    .flow-body {
+      padding: 17px 20px;
+      border: 1px dashed rgba(255,255,255,.22);
+      border-radius: 18px;
+      background: rgba(255,255,255,.055);
+      color: var(--muted);
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .compare .card:first-child { border-top: 5px solid var(--green); }
+    .compare .card:last-child { border-top: 5px solid var(--red); }
+
+    .checklist {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .checklist li {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 12px;
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.055);
+      color: var(--muted);
+    }
+
+    .check {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--green);
+      color: #071019;
+      font-weight: 900;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding: 28px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(98,230,255,.16), rgba(169,139,255,.16));
+      border: 1px solid var(--line);
+      text-align: center;
+      color: var(--text);
+      font-size: 19px;
+    }
+
+    .footer strong { color: var(--amber); }
+
+    @media (max-width: 880px) {
+      .hero-grid, .cards, .split, .compare, .flow-row { grid-template-columns: 1fr; }
+      .hero { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="badge"><span class="pulse"></span>s06 · Context Isolation</div>
+      <h1>Subagent 学习复习笔记</h1>
+      <p class="lead">s06 的核心是：父 Agent 可以把复杂子问题委托给一个“全新上下文”的子 Agent；子 Agent 独立完成任务，只把最终摘要返回给父 Agent，中间过程不会污染父上下文。</p>
+      <div class="hero-grid">
+        <div class="terminal" aria-label="父子 Agent 关系示意">
+          <span class="cyan">Parent Agent</span>
+          <span>messages=[完整会话历史]</span>
+          <span class="violet">tool: task(description)</span>
+          <span>──────────────▶ spawn_subagent()</span>
+          <span class="green">Subagent</span>
+          <span>messages=[只包含任务描述]</span>
+          <span class="amber">return summary only</span>
+        </div>
+        <div class="quote">
+          <strong>一句话记忆：</strong><br />
+          <code>task</code> 是父 Agent 启动子 Agent 的入口；<code>SUB_TOOLS</code> 故意没有 <code>task</code>，所以子 Agent 不能递归创建子子 Agent。
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">01</span>s06 相比 s05 新增了什么</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>task 工具</h3>
+          <p>父 Agent 的 <code>TOOLS</code> 中追加 <code>task</code>，模型可以用它委托复杂子任务。</p>
+        </article>
+        <article class="card">
+          <h3>spawn_subagent()</h3>
+          <p>真正创建子 Agent 的函数：新建 messages、循环调用模型、执行子工具、返回摘要。</p>
+        </article>
+        <article class="card">
+          <h3>上下文隔离</h3>
+          <p>子 Agent 不继承父 Agent 的完整历史，只接收 <code>description</code> 作为初始任务。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">02</span>父 Agent 与子 Agent 的区别</h2>
+      <div class="compare">
+        <article class="card">
+          <h3>父 Agent</h3>
+          <p>使用 <code>TOOLS</code>，包含 <code>bash/read/write/edit/glob/todo_write/task</code>。它可以启动子 Agent，也负责维护主会话历史。</p>
+        </article>
+        <article class="card">
+          <h3>子 Agent</h3>
+          <p>使用 <code>SUB_TOOLS</code>，只有 <code>bash/read/write/edit/glob</code>。没有 <code>task</code>，因此不能继续委托。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">03</span>task 工具在哪里定义</h2>
+      <div class="split">
+        <div>
+          <p>父 Agent 的 <code>task</code> 不是写在最初的 <code>TOOLS = [...]</code> 里，而是在后面通过 <code>TOOLS.append(...)</code> 追加进去。</p>
+          <p>同时还要把工具名映射到真正执行函数：</p>
+          <p><code>TOOL_HANDLERS["task"] = spawn_subagent</code></p>
+        </div>
+        <pre><code>TOOLS.append({
+  "name": "task",
+  "description": "Launch a subagent...",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "description": {"type": "string"}
+    },
+    "required": ["description"]
+  },
+})
+
+TOOL_HANDLERS["task"] = spawn_subagent</code></pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">04</span>spawn_subagent 执行流程</h2>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="flow-label">接收任务</div>
+          <div class="flow-body">父 Agent 调用 <code>task(description)</code>，实际进入 <code>spawn_subagent(description)</code>。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">新建上下文</div>
+          <div class="flow-body">创建 <code>messages = [{"role": "user", "content": description}]</code>，不复用父 Agent 历史。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">独立循环</div>
+          <div class="flow-body">子 Agent 自己调用模型，使用 <code>SUB_SYSTEM</code> 和 <code>SUB_TOOLS</code>，最多 30 轮。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">执行工具</div>
+          <div class="flow-body">如果模型返回 <code>tool_use</code>，就从 <code>SUB_HANDLERS</code> 找函数执行，并把结果回传给子 Agent。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">返回摘要</div>
+          <div class="flow-body">子 Agent 停止后提取文本，只把最终摘要返回给父 Agent；子 Agent 中间历史被丢弃。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">05</span>为什么没有 task 能防止递归</h2>
+      <div class="split">
+        <ul class="checklist">
+          <li><span class="check">✓</span><span>有 <code>task</code>：模型可以继续启动新的 Agent。</span></li>
+          <li><span class="check">✓</span><span>没有 <code>task</code>：模型只能使用当前工具完成任务，不能继续委托。</span></li>
+          <li><span class="check">✓</span><span>这样结构最多是 <code>父 Agent → 子 Agent</code>，不会变成无限嵌套。</span></li>
+          <li><span class="check">✓</span><span>好处是成本可控、调试简单、上下文不会层层压缩丢失。</span></li>
+        </ul>
+        <pre><code>允许递归时可能变成：
+
+Parent
+  └─ Subagent A
+      └─ Subagent B
+          └─ Subagent C
+              └─ ...
+
+s06 的设计限制为：
+
+Parent
+  └─ Subagent</code></pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">06</span>30 轮兜底解决什么问题</h2>
+      <p>子 Agent 最多循环 30 轮。如果第 30 轮刚好停在工具调用之后，最后一条消息可能是 <code>tool_result</code>，不是 assistant 的最终文本。因此代码会先读最后一条；读不到文本，就倒序寻找最近的 assistant 文本；仍然没有，就返回固定失败说明。</p>
+      <pre><code>result = extract_text(messages[-1]["content"])
+if not result:
+  for msg in reversed(messages):
+    if msg["role"] == "assistant":
+      result = extract_text(msg["content"])
+      if result:
+        break
+  if not result:
+    result = "Subagent stopped after 30 turns without final answer."</code></pre>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">07</span>复习口诀</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>TOOLS 给父亲</h3>
+          <p>父 Agent 看到完整工具列表，包括 <code>task</code>。</p>
+        </article>
+        <article class="card">
+          <h3>SUB_TOOLS 给孩子</h3>
+          <p>子 Agent 只拿基础工具，没有 <code>task</code>。</p>
+        </article>
+        <article class="card">
+          <h3>summary 回父亲</h3>
+          <p>父 Agent 只收到子 Agent 的最终摘要，不接收完整中间历史。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <strong>核心心法：</strong> task 是委托入口，SUB_TOOLS 控制能力边界，fresh messages 实现上下文隔离，summary only 避免父上下文污染。
+    </footer>
+  </main>
+</body>
+</html>

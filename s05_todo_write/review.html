@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>s05 TodoWrite 学习复习笔记</title>
+  <style>
+    :root {
+      --ink: #182016;
+      --muted: #63705d;
+      --paper: #f6f0df;
+      --paper-2: #ebe1c8;
+      --line: rgba(24, 32, 22, .16);
+      --green: #2f6f4e;
+      --lime: #c6e36a;
+      --amber: #d69137;
+      --red: #b44c3f;
+      --blue: #355f7c;
+      --shadow: 0 24px 80px rgba(45, 41, 25, .16);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(198, 227, 106, .36), transparent 28rem),
+        radial-gradient(circle at 88% 16%, rgba(214, 145, 55, .24), transparent 24rem),
+        linear-gradient(135deg, #fbf5e6 0%, var(--paper) 44%, #e7ddc5 100%);
+      font-family: "Palatino Linotype", "Songti SC", "STSong", serif;
+      line-height: 1.7;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .35;
+      background-image:
+        linear-gradient(rgba(24, 32, 22, .045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 32, 22, .035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: linear-gradient(to bottom, black, transparent 92%);
+    }
+
+    .page {
+      width: min(1180px, calc(100vw - 36px));
+      margin: 0 auto;
+      padding: 44px 0 72px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 440px;
+      padding: 44px;
+      border: 1px solid var(--line);
+      border-radius: 34px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.58), rgba(255,255,255,.14)),
+        linear-gradient(160deg, rgba(47,111,78,.14), rgba(214,145,55,.08));
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "todo_write";
+      position: absolute;
+      right: -20px;
+      bottom: -50px;
+      color: rgba(24,32,22,.055);
+      font-family: Georgia, serif;
+      font-size: clamp(86px, 13vw, 184px);
+      font-weight: 900;
+      letter-spacing: -0.08em;
+      line-height: .8;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      margin: 0 0 18px;
+      padding: 8px 13px;
+      border: 1px solid rgba(47,111,78,.25);
+      border-radius: 999px;
+      background: rgba(255,255,255,.38);
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--lime);
+      box-shadow: 0 0 0 5px rgba(198, 227, 106, .22);
+    }
+
+    h1, h2, h3 { margin: 0; line-height: 1.08; }
+
+    h1 {
+      max-width: 850px;
+      font-size: clamp(46px, 7vw, 92px);
+      letter-spacing: -0.07em;
+    }
+
+    .lead {
+      max-width: 700px;
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: clamp(18px, 2.2vw, 24px);
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 30px;
+      margin-top: 42px;
+      align-items: end;
+    }
+
+    .callout {
+      padding: 22px;
+      border-left: 5px solid var(--green);
+      border-radius: 20px;
+      background: rgba(255,255,255,.5);
+      backdrop-filter: blur(10px);
+    }
+
+    .callout strong { color: var(--green); }
+
+    .mini-card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(24,32,22,.88);
+      color: #f8f0dc;
+      font-family: "Courier New", monospace;
+      transform: rotate(-1.4deg);
+    }
+
+    .mini-card .task { display: block; margin-top: 8px; }
+    .mini-card .done { color: var(--lime); }
+    .mini-card .run { color: #8fd0ff; }
+    .mini-card .todo { color: #d9c9a4; }
+
+    .section {
+      margin-top: 34px;
+      padding: 34px;
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      background: rgba(255,255,255,.42);
+      box-shadow: 0 16px 55px rgba(45, 41, 25, .08);
+    }
+
+    .section h2 {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 20px;
+      font-size: clamp(28px, 4vw, 44px);
+      letter-spacing: -0.055em;
+    }
+
+    .num {
+      display: inline-grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--ink);
+      color: var(--paper);
+      font: 700 16px/1 "Courier New", monospace;
+      letter-spacing: 0;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .card {
+      min-height: 170px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: rgba(246,240,223,.62);
+    }
+
+    .card h3 {
+      margin-bottom: 10px;
+      color: var(--green);
+      font-size: 22px;
+    }
+
+    .card p { margin: 0; color: var(--muted); }
+
+    .flow {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .flow-row {
+      display: grid;
+      grid-template-columns: 190px 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .flow-label {
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 800;
+    }
+
+    .flow-body {
+      padding: 18px 20px;
+      border: 1px dashed rgba(24,32,22,.28);
+      border-radius: 18px;
+      background: rgba(255,255,255,.36);
+    }
+
+    code, pre {
+      font-family: "SFMono-Regular", "Cascadia Code", "Courier New", monospace;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(24,32,22,.08);
+      color: #244c38;
+      font-size: .92em;
+    }
+
+    pre {
+      overflow: auto;
+      margin: 18px 0 0;
+      padding: 22px;
+      border-radius: 22px;
+      background: #151b13;
+      color: #f6f0df;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: .9fr 1.1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 12px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .checklist li {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 12px;
+      padding: 15px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.38);
+    }
+
+    .check {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--lime);
+      color: var(--ink);
+      font-weight: 900;
+    }
+
+    .memory {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .memory .card:nth-child(1) { border-top: 6px solid var(--green); }
+    .memory .card:nth-child(2) { border-top: 6px solid var(--amber); }
+    .memory .card:nth-child(3) { border-top: 6px solid var(--blue); }
+    .memory .card:nth-child(4) { border-top: 6px solid var(--red); }
+
+    .footer {
+      margin-top: 34px;
+      padding: 28px;
+      border-radius: 28px;
+      background: var(--ink);
+      color: var(--paper);
+      text-align: center;
+    }
+
+    .footer strong { color: var(--lime); }
+
+    @media (max-width: 860px) {
+      .hero { padding: 28px; }
+      .hero-grid, .cards, .split, .memory, .flow-row { grid-template-columns: 1fr; }
+      .mini-card { transform: none; }
+      .section { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span>s05 · Agent Planning Layer</div>
+      <h1>TodoWrite 学习复习笔记</h1>
+      <p class="lead">这一节的核心不是“多了一个列表”，而是给 Agent 加上一层可观察的规划机制：模型负责判断何时规划，代码负责执行工具、维护状态、把结果送回模型。</p>
+      <div class="hero-grid">
+        <div class="callout">
+          <strong>一句话记忆：</strong> <code>todo_write</code> 是规划工具，不是执行工具。它只更新任务清单；真正的读写、命令执行仍由 <code>read_file</code>、<code>write_file</code>、<code>edit_file</code>、<code>bash</code> 等工具完成。
+        </div>
+        <div class="mini-card" aria-label="todo 状态示例">
+          <span>## Current Tasks</span>
+          <span class="task done">[✓] 理解工具 schema</span>
+          <span class="task run">[▸] 掌握调用链路</span>
+          <span class="task todo">[ ] 复盘 Hook 机制</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">01</span>文件整体在做什么</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>工具层</h3>
+          <p>实现 <code>bash</code>、<code>read_file</code>、<code>write_file</code>、<code>edit_file</code>、<code>glob</code> 和新增的 <code>todo_write</code>。</p>
+        </article>
+        <article class="card">
+          <h3>Hook 层</h3>
+          <p>在用户输入、工具调用前后、模型停止时插入横切逻辑，例如权限拦截、日志输出和统计。</p>
+        </article>
+        <article class="card">
+          <h3>循环层</h3>
+          <p><code>agent_loop</code> 负责请求模型、执行工具、回传结果，直到模型不再请求工具调用。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">02</span>TodoWrite 的核心机制</h2>
+      <div class="split">
+        <div>
+          <p><code>todo_write</code> 的作用是维护当前会话的任务列表。它接收一个 <code>todos</code> 数组，每个任务必须包含：</p>
+          <ul class="checklist">
+            <li><span class="check">1</span><span><code>content</code>：任务内容，例如“读取文件”。</span></li>
+            <li><span class="check">2</span><span><code>status</code>：任务状态，只能是 <code>pending</code>、<code>in_progress</code>、<code>completed</code>。</span></li>
+            <li><span class="check">3</span><span>任务清单保存在内存变量 <code>CURRENT_TODOS</code> 中，程序退出后不会持久化。</span></li>
+          </ul>
+        </div>
+        <pre><code>run_todo_write([
+  {"content": "定位代码结构", "status": "completed"},
+  {"content": "分析调用链", "status": "in_progress"},
+  {"content": "总结复习重点", "status": "pending"}
+])</code></pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">03</span>run_todo_write 什么时候被调用</h2>
+      <div class="flow">
+        <div class="flow-row">
+          <div class="flow-label">用户输入</div>
+          <div class="flow-body">用户提出一个多步骤任务，例如“读取文件、分析逻辑、生成总结”。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">模型决策</div>
+          <div class="flow-body">模型看到 <code>SYSTEM</code> 中的“多步骤任务先规划”提示，以及 <code>TOOLS</code> 中的 <code>todo_write</code> schema，于是返回 <code>tool_use: todo_write</code>。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">代码分发</div>
+          <div class="flow-body"><code>agent_loop</code> 读取 <code>block.name</code>，通过 <code>TOOL_HANDLERS["todo_write"]</code> 找到 <code>run_todo_write</code>。</div>
+        </div>
+        <div class="flow-row">
+          <div class="flow-label">执行更新</div>
+          <div class="flow-body"><code>run_todo_write(**block.input)</code> 校验任务列表，更新 <code>CURRENT_TODOS</code>，并在终端打印当前任务状态。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">04</span>TOOLS 不是 Skill，但像能力声明</h2>
+      <p><code>TOOLS</code> 是传给模型的工具注册表，模型根据 <code>name</code>、<code>description</code> 和 <code>input_schema</code> 判断能用什么工具、什么时候用、参数怎么填。</p>
+      <pre><code>{
+  "name": "todo_write",
+  "description": "Create and manage a task list for your current coding session.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "todos": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "content": {"type": "string"},
+            "status": {"type": "string", "enum": ["pending", "in_progress", "completed"]}
+          },
+          "required": ["content", "status"]
+        }
+      }
+    },
+    "required": ["todos"]
+  }
+}</code></pre>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">05</span>必须记住的四个点</h2>
+      <div class="memory">
+        <article class="card">
+          <h3>模型负责判断</h3>
+          <p>代码不会主动决定“现在该规划”。是否调用 <code>todo_write</code>，由模型根据系统提示词和工具描述决定。</p>
+        </article>
+        <article class="card">
+          <h3>代码负责执行</h3>
+          <p>模型返回工具调用后，<code>agent_loop</code> 根据工具名分发到对应 Python 函数。</p>
+        </article>
+        <article class="card">
+          <h3>提醒不是强制调用</h3>
+          <p><code>rounds_since_todo &gt;= 3</code> 时注入 reminder，只是提醒模型更新 todo，不会直接调用工具。</p>
+        </article>
+        <article class="card">
+          <h3>规划与执行分离</h3>
+          <p><code>todo_write</code> 只展示和保存计划；文件修改、命令执行仍走其他工具。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2><span class="num">06</span>复习验证方法</h2>
+      <div class="split">
+        <div>
+          <p>最直接的验证方式是进入 Python，单独调用 <code>run_todo_write</code>，不依赖真实 LLM。</p>
+          <p>如果想验证完整 Agent 流程，则运行脚本并输入一个多步骤任务，观察终端是否打印 <code>## Current Tasks</code>。</p>
+        </div>
+        <pre><code>python
+
+from s05_todo_write.code import run_todo_write
+
+run_todo_write([
+  {"content": "读取文件", "status": "completed"},
+  {"content": "分析逻辑", "status": "in_progress"},
+  {"content": "输出总结", "status": "pending"},
+])</code></pre>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <strong>复习口诀：</strong> SYSTEM 提要求，TOOLS 给能力，模型做选择，HANDLERS 去执行，todo_write 只规划不执行。
+    </footer>
+  </main>
+</body>
+</html>
