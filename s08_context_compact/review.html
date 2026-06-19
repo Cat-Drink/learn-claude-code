@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>s08 Context Compact 复习笔记</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: rgba(246, 241, 226, 0.92);
+      --paper: #f6f1e2;
+      --ink: #16201c;
+      --muted: #65706d;
+      --line: rgba(246, 241, 226, 0.18);
+      --green: #64d18a;
+      --acid: #d8ff62;
+      --orange: #ff9e57;
+      --cyan: #7bd7ff;
+      --red: #ff6f73;
+      --shadow: 0 28px 90px rgba(0, 0, 0, 0.34);
+      --mono: "Cascadia Code", "SFMono-Regular", "Liberation Mono", monospace;
+      --serif: Georgia, "Noto Serif SC", serif;
+      --sans: "Trebuchet MS", "Noto Sans SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--paper);
+      font-family: var(--sans);
+      line-height: 1.75;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(100, 209, 138, 0.28), transparent 30rem),
+        radial-gradient(circle at 86% 8%, rgba(255, 158, 87, 0.18), transparent 28rem),
+        radial-gradient(circle at 60% 90%, rgba(123, 215, 255, 0.16), transparent 34rem),
+        var(--bg);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.18;
+      background-image:
+        linear-gradient(rgba(246, 241, 226, 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(246, 241, 226, 0.14) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    .wrap {
+      width: min(1220px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 56px 0 88px;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 22px;
+      min-height: 560px;
+    }
+
+    .hero-card,
+    .side-card,
+    .note,
+    .pipeline,
+    .quiz,
+    .table-card {
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      padding: 56px;
+      border-radius: 38px;
+      background: linear-gradient(135deg, rgba(246, 241, 226, 0.96), rgba(226, 239, 207, 0.88));
+      color: var(--ink);
+    }
+
+    .hero-card::after {
+      content: "CONTEXT\\A COMPACT";
+      white-space: pre;
+      position: absolute;
+      right: -18px;
+      bottom: -28px;
+      color: rgba(22, 32, 28, 0.065);
+      font-family: var(--mono);
+      font-size: clamp(58px, 11vw, 132px);
+      font-weight: 900;
+      line-height: 0.86;
+      letter-spacing: -0.08em;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(22, 32, 28, 0.18);
+      background: rgba(216, 255, 98, 0.38);
+      color: #20402e;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 820px;
+      margin: 28px 0 22px;
+      font-family: var(--serif);
+      font-size: clamp(48px, 8vw, 104px);
+      line-height: 0.92;
+      letter-spacing: -0.075em;
+    }
+
+    .lead {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      color: #33423d;
+      font-size: 20px;
+    }
+
+    .side-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 28px;
+      border-radius: 38px;
+      background: rgba(246, 241, 226, 0.08);
+    }
+
+    .dial {
+      align-self: flex-start;
+      display: grid;
+      place-items: center;
+      width: 150px;
+      height: 150px;
+      border: 2px solid rgba(216, 255, 98, 0.75);
+      border-radius: 50%;
+      color: var(--acid);
+      font-family: var(--mono);
+      font-weight: 900;
+      text-align: center;
+      transform: rotate(-8deg);
+    }
+
+    nav {
+      display: grid;
+      gap: 12px;
+    }
+
+    nav a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 16px;
+      border: 1px solid rgba(246, 241, 226, 0.14);
+      border-radius: 18px;
+      color: var(--paper);
+      text-decoration: none;
+      background: rgba(246, 241, 226, 0.06);
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+    }
+
+    nav a:hover {
+      transform: translateX(6px);
+      border-color: rgba(216, 255, 98, 0.48);
+      background: rgba(216, 255, 98, 0.12);
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      margin: 64px 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-title h2 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(34px, 5.5vw, 70px);
+      line-height: 0.95;
+      letter-spacing: -0.06em;
+    }
+
+    .section-title span {
+      margin-bottom: 16px;
+      color: rgba(246, 241, 226, 0.62);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .note {
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+      padding: 26px;
+      border-radius: 28px;
+      background: rgba(246, 241, 226, 0.92);
+      color: var(--ink);
+    }
+
+    .note:nth-child(1) { grid-column: span 6; }
+    .note:nth-child(2) { grid-column: span 6; }
+    .note:nth-child(3) { grid-column: span 4; }
+    .note:nth-child(4) { grid-column: span 4; }
+    .note:nth-child(5) { grid-column: span 4; }
+
+    .note::before {
+      content: attr(data-no);
+      position: absolute;
+      right: 18px;
+      top: 2px;
+      color: rgba(22, 32, 28, 0.07);
+      font-family: var(--serif);
+      font-size: 88px;
+      font-weight: 900;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(100, 209, 138, 0.22);
+      color: #1d5735;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: 29px;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+
+    p { margin: 0; }
+    code { font-family: var(--mono); }
+
+    .code {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid rgba(22, 32, 28, 0.12);
+      border-radius: 18px;
+      background: rgba(14, 17, 22, 0.06);
+      color: #16362a;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .pipeline {
+      padding: 30px;
+      border-radius: 34px;
+      background: rgba(246, 241, 226, 0.08);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .step {
+      min-height: 210px;
+      padding: 18px;
+      border: 1px solid rgba(246, 241, 226, 0.14);
+      border-radius: 24px;
+      background: rgba(246, 241, 226, 0.07);
+    }
+
+    .step b {
+      display: inline-block;
+      margin-bottom: 12px;
+      color: var(--acid);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--paper);
+      font-size: 18px;
+    }
+
+    .step p { color: rgba(246, 241, 226, 0.72); }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .table-card,
+    .quiz {
+      overflow: hidden;
+      border-radius: 30px;
+      background: rgba(246, 241, 226, 0.93);
+      color: var(--ink);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(22, 32, 28, 0.12);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(216, 255, 98, 0.35);
+      color: #193326;
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .quiz { padding: 28px; }
+
+    details {
+      margin-top: 12px;
+      padding: 16px 18px;
+      border: 1px solid rgba(22, 32, 28, 0.12);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
+    summary {
+      cursor: pointer;
+      color: #174b32;
+      font-weight: 900;
+    }
+
+    .footer {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      color: rgba(246, 241, 226, 0.62);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    @media (max-width: 920px) {
+      .hero,
+      .split { grid-template-columns: 1fr; }
+      .hero-card { padding: 34px; }
+      .note:nth-child(n) { grid-column: 1 / -1; }
+      .steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero" id="top">
+      <div class="hero-card">
+        <span class="eyebrow">s08 · context pressure release</span>
+        <h1>Context Compact 复习笔记</h1>
+        <p class="lead">这一节的核心是：在每次调用 LLM 之前，先按成本从低到高压缩历史上下文。先处理大工具结果，再裁剪中间消息，再压缩旧 tool_result；如果还太长，最后才调用 LLM 生成摘要。</p>
+      </div>
+      <aside class="side-card">
+        <div class="dial">CHEAP<br />FIRST<br />EXPENSIVE<br />LAST</div>
+        <nav aria-label="复习导航">
+          <a href="#mental"><span>心智模型</span><b>01</b></a>
+          <a href="#pipeline"><span>四层流水线</span><b>02</b></a>
+          <a href="#details"><span>关键函数</span><b>03</b></a>
+          <a href="#loop"><span>主循环</span><b>04</b></a>
+          <a href="#quiz"><span>自测题</span><b>05</b></a>
+        </nav>
+      </aside>
+    </section>
+
+    <section id="mental">
+      <div class="section-title">
+        <h2>先建立心智模型</h2>
+        <span>messages are the memory</span>
+      </div>
+      <div class="grid">
+        <article class="note" data-no="01">
+          <span class="tag">核心目标</span>
+          <h3>让长对话继续跑</h3>
+          <p>Agent 的记忆都在 <code>messages</code> 里。工具结果、文件内容、命令输出都会堆进去。s08 的任务就是在调用 LLM 前自动瘦身，避免 prompt 过长。</p>
+        </article>
+        <article class="note" data-no="02">
+          <span class="tag">压缩原则</span>
+          <h3>便宜的先做，贵的最后做</h3>
+          <p>L3、L1、L2 都不需要额外 API 调用；只有 L4 <code>compact_history()</code> 会再调用一次 LLM 生成摘要，所以它放在最后。</p>
+          <div class="code">budget → snip → micro → auto summary</div>
+        </article>
+        <article class="note" data-no="03">
+          <span class="tag">继承 s07</span>
+          <h3>仍然支持 Skill Loading</h3>
+          <p>启动时扫描 <code>skills/</code>，SYSTEM 只注入技能名称和描述；完整技能通过 <code>load_skill(name)</code> 按需加载。</p>
+        </article>
+        <article class="note" data-no="04">
+          <span class="tag">子代理</span>
+          <h3>独立小循环</h3>
+          <p><code>spawn_subagent()</code> 使用独立 messages 和 SUB_SYSTEM，最多跑 30 轮，最后只把摘要返回主代理。</p>
+        </article>
+        <article class="note" data-no="05">
+          <span class="tag">Hook</span>
+          <h3>工具前后拦截</h3>
+          <p><code>PreToolUse</code> 负责权限检查和日志，普通工具执行前都会经过 Hook。<code>compact</code> 工具是特殊分支。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="pipeline">
+      <div class="section-title">
+        <h2>四层压缩流水线</h2>
+        <span>every LLM call starts here</span>
+      </div>
+      <div class="pipeline">
+        <h3>执行顺序：L3 → L1 → L2 → L4</h3>
+        <p>注意编号和执行顺序不完全按数字递增。代码中先跑 <code>tool_result_budget</code>，再跑 <code>snip_compact</code>，再跑 <code>micro_compact</code>，最后根据阈值决定是否摘要。</p>
+        <div class="steps">
+          <div class="step"><b>L3</b><strong>tool_result_budget</strong><p>处理最新一轮工具结果。超大结果写入磁盘，上下文只留路径和预览。</p></div>
+          <div class="step"><b>L1</b><strong>snip_compact</strong><p>消息数量超过 50 时，裁剪中间历史，保留开头和最近消息。</p></div>
+          <div class="step"><b>L2</b><strong>micro_compact</strong><p>把较早 tool_result 替换成短占位符，保留最近 3 个完整工具结果。</p></div>
+          <div class="step"><b>L4</b><strong>compact_history</strong><p>低成本压缩仍不够时，调用 LLM 总结历史，并保存 transcript。</p></div>
+          <div class="step"><b>Emergency</b><strong>reactive_compact</strong><p>如果 API 仍报 prompt_too_long，走异常路径压缩，并保留最近尾部消息。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="details">
+      <div class="section-title">
+        <h2>关键函数速记</h2>
+        <span>what changes in messages?</span>
+      </div>
+      <div class="split">
+        <div class="table-card">
+          <table>
+            <thead><tr><th>函数</th><th>它改变了什么</th></tr></thead>
+            <tbody>
+              <tr><td><code>tool_result_budget()</code></td><td>只处理最新 user 消息里的 tool_result；大输出落盘，content 变成路径 + 预览。</td></tr>
+              <tr><td><code>snip_compact()</code></td><td>用 <code>[snipped N messages]</code> 替换中间历史；避免切断 tool_use/tool_result 对。</td></tr>
+              <tr><td><code>micro_compact()</code></td><td>早期长 tool_result 的原文会从 messages 里消失，替换成短占位符。</td></tr>
+              <tr><td><code>compact_history()</code></td><td>先写完整 transcript，再用一条 <code>[Compacted]</code> 摘要消息替代旧历史。</td></tr>
+              <tr><td><code>reactive_compact()</code></td><td>摘要旧历史，同时保留最近 5 条消息，适合 API 报错后的应急恢复。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <article class="quiz">
+          <h3>L3 和 L2 的区别</h3>
+          <p><strong>L3</strong> 会把完整大输出写到磁盘，所以还能通过路径追溯；<strong>L2</strong> 是直接把早期工具结果替换成占位符，原始内容不再留在当前 messages 中。</p>
+          <div class="code">L3: full output → disk, context → path + preview
+L2: old content → placeholder</div>
+        </article>
+      </div>
+    </section>
+
+    <section id="loop">
+      <div class="section-title">
+        <h2>主循环怎么跑</h2>
+        <span>agent_loop choreography</span>
+      </div>
+      <div class="grid">
+        <article class="note" data-no="A">
+          <span class="tag">Before LLM</span>
+          <h3>每轮先压缩</h3>
+          <p><code>agent_loop()</code> 每次调用 Claude 前都会跑三层低成本压缩。如果估算仍超过 <code>CONTEXT_LIMIT</code>，再触发自动摘要。</p>
+        </article>
+        <article class="note" data-no="B">
+          <span class="tag">API Error</span>
+          <h3>prompt_too_long 应急</h3>
+          <p>如果 API 仍然认为 prompt 太长，就进入 <code>reactive_compact()</code>。最多重试一次，防止异常路径无限循环。</p>
+        </article>
+        <article class="note" data-no="C">
+          <span class="tag">Tool Use</span>
+          <h3>普通工具分发</h3>
+          <p>普通工具会经过 <code>PreToolUse</code>，再通过 <code>TOOL_HANDLERS</code> 找到 Python 函数执行，最后触发 <code>PostToolUse</code>。</p>
+        </article>
+        <article class="note" data-no="D">
+          <span class="tag">Special Tool</span>
+          <h3>compact 是特殊工具</h3>
+          <p>当模型调用 <code>compact</code>，它不会走普通 handler，而是立即调用 <code>compact_history()</code> 替换历史。</p>
+        </article>
+        <article class="note" data-no="E">
+          <span class="tag">Stop</span>
+          <h3>何时结束</h3>
+          <p>如果 <code>response.stop_reason != "tool_use"</code>，说明模型没有再请求工具，本轮对话结束并输出最终回答。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="quiz">
+      <div class="section-title">
+        <h2>自测题</h2>
+        <span>click to reveal</span>
+      </div>
+      <article class="quiz">
+        <h3>用这些问题快速复习</h3>
+        <details><summary>1. 为什么 L3 要先于 L1/L2 执行？</summary><p>因为刚生成的大工具结果最容易撑爆上下文，先落盘可以快速降低体积，而且不需要额外 API 调用。</p></details>
+        <details><summary>2. micro_compact 会保存原始工具结果吗？</summary><p>不会。它会把较早的长 tool_result 原地替换成占位符，原始内容不再保留在当前 messages 中。</p></details>
+        <details><summary>3. tool_use 和 tool_result 为什么不能被裁剪切断？</summary><p>Anthropic 工具协议要求 assistant 的 tool_use 和 user 的 tool_result 对应存在。裁剪边界切断这对消息可能导致 API 报错。</p></details>
+        <details><summary>4. compact_history 为什么先写 transcript？</summary><p>摘要会丢细节，所以压缩前保存完整历史到 .transcripts，方便之后追溯。</p></details>
+        <details><summary>5. auto compact 和 reactive compact 的区别？</summary><p>auto compact 是调用前根据估算阈值主动触发；reactive compact 是 API 已经报 prompt_too_long 后的异常恢复，并保留最近尾部消息。</p></details>
+      </article>
+    </section>
+
+    <footer class="footer">
+      复习顺序建议：先背“cheap first, expensive last”，再记执行顺序 L3 → L1 → L2 → L4，最后理解每层到底如何修改 messages。
+    </footer>
+  </main>
+</body>
+</html>

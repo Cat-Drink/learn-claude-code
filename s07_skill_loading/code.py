@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-s07: Skill Loading — two-level on-demand knowledge injection.
+s07：技能加载 —— 两级按需知识注入。
 
-  Layer 1 (cheap, always present):
-    SYSTEM prompt includes skill names + one-line descriptions (~100 tokens/skill)
-    "Skills available: agent-builder, code-review, mcp-builder, pdf"
+  第 1 层（低成本，始终存在）：
+    SYSTEM 提示词包含技能名称 + 单行描述（约 100 tokens/技能）
+    “可用技能：agent-builder、code-review、mcp-builder、pdf”
 
-  Layer 2 (expensive, on demand):
-    Agent calls load_skill("code-review") → full SKILL.md content
-    injected via tool_result (~2000 tokens/skill)
+  第 2 层（高成本，按需加载）：
+    Agent 调用 load_skill("code-review") → 完整的 SKILL.md 内容
+    通过 tool_result 注入（约 2000 tokens/技能）
 
   skills/
     agent-builder/SKILL.md
@@ -16,14 +16,14 @@ s07: Skill Loading — two-level on-demand knowledge injection.
     mcp-builder/SKILL.md
     pdf/SKILL.md
 
-Changes from s06:
-  + build_system() — scan skills/ dir at startup, inject catalog into SYSTEM
-  + load_skill(name) — return full SKILL.md content via tool_result
-  + SKILLS_DIR config
-  Loop unchanged: load_skill auto-dispatches via TOOL_HANDLERS.
+相较 s06 的变化：
+  + build_system() —— 启动时扫描 skills/ 目录，将目录注入 SYSTEM
+  + load_skill(name) —— 通过 tool_result 返回完整的 SKILL.md 内容
+  + SKILLS_DIR 配置
+  循环逻辑不变：load_skill 通过 TOOL_HANDLERS 自动分发。
 
-Run: python s07_skill_loading/code.py
-Needs: pip install anthropic python-dotenv pyyaml + ANTHROPIC_API_KEY in .env
+运行：python s07_skill_loading/code.py
+依赖：pip install anthropic python-dotenv pyyaml + .env 中配置 ANTHROPIC_API_KEY
 """
 
 import ast, json, os, subprocess
@@ -49,9 +49,9 @@ client = Anthropic(base_url=os.getenv("ANTHROPIC_BASE_URL"))
 MODEL = os.environ["MODEL_ID"]
 CURRENT_TODOS: list[dict] = []
 
-# s07: Skill catalog scan (used by build_system below)
+# s07：扫描技能目录，供 build_system() 生成系统提示词时使用
 def _parse_frontmatter(text: str) -> tuple[dict, str]:
-    """Parse YAML frontmatter from SKILL.md. Returns (meta, body)."""
+    """解析 SKILL.md 顶部的 YAML frontmatter，返回元数据和正文。"""
     if not text.startswith("---"):
         return {}, text
     parts = text.split("---", 2)
@@ -63,28 +63,38 @@ def _parse_frontmatter(text: str) -> tuple[dict, str]:
         meta = {}
     return meta, parts[2].strip()
 
-# Build skill registry at startup (used for safe lookup in load_skill)
+# 程序启动时构建技能注册表，load_skill() 只从这里查找，避免根据用户输入直接拼接文件路径。
+# 结构示例：{"code-review": {"name": "code-review", "description": "...", "content": "..."}}
 SKILL_REGISTRY: dict[str, dict] = {}
 
 def _scan_skills():
-    """Scan skills/ dir, populate SKILL_REGISTRY with name/description/content."""
+    """扫描 skills/ 目录，把每个 SKILL.md 的名称、描述和完整内容写入 SKILL_REGISTRY。"""
+    # 如果当前工作目录下没有 skills/，说明没有可加载技能，直接跳过。
     if not SKILLS_DIR.exists():
         return
+
+    # 每个技能是 skills/ 下的一个子目录，例如 skills/code-review/SKILL.md。
     for d in sorted(SKILLS_DIR.iterdir()):
         if not d.is_dir():
             continue
+
         manifest = d / "SKILL.md"
         if manifest.exists():
+            # raw 保存完整文件内容，供 load_skill() 按需返回给模型。
             raw = manifest.read_text()
             meta, body = _parse_frontmatter(raw)
+
+            # 优先使用 frontmatter 中的 name；没有时退回到目录名。
             name = meta.get("name", d.name)
+            # 优先使用 frontmatter 中的 description；没有时退回到文件第一行标题。
             desc = meta.get("description", raw.split("\n")[0].lstrip("#").strip())
             SKILL_REGISTRY[name] = {"name": name, "description": desc, "content": raw}
 
+# 模块加载时立即扫描一次，让 SYSTEM 构建阶段能拿到技能目录。
 _scan_skills()
 
 def list_skills() -> str:
-    """List all skills (name + one-line description)."""
+    """列出所有技能的名称和单行描述，作为轻量目录注入 SYSTEM。"""
     if not SKILL_REGISTRY:
         return "(no skills found)"
     return "\n".join(f"- **{s['name']}**: {s['description']}" for s in SKILL_REGISTRY.values())
@@ -101,7 +111,7 @@ def build_system() -> str:
 
 SYSTEM = build_system()
 
-# s07: subagent gets its own system prompt — no skill loading, no task
+# 子代理使用独立的系统提示词：不继承技能加载能力，也不继续分派任务
 SUB_SYSTEM = (
     f"You are a coding agent at {WORKDIR}. "
     "Complete the task you were given, then return a concise summary. "
@@ -114,6 +124,7 @@ SUB_SYSTEM = (
 # ═══════════════════════════════════════════════════════════
 
 def safe_path(p: str) -> Path:
+    # 所有文件路径都限制在 WORKDIR 内，防止工具访问工作区外的文件
     path = (WORKDIR / p).resolve()
     if not path.is_relative_to(WORKDIR):
         raise ValueError(f"Path escapes workspace: {p}")
@@ -202,13 +213,14 @@ def run_todo_write(todos: list) -> str:
     return f"Updated {len(CURRENT_TODOS)} tasks"
 
 def extract_text(content) -> str:
+    # Anthropic 返回的 content 可能是文本块列表，这里统一提取成普通字符串
     if not isinstance(content, list):
         return str(content)
     return "\n".join(getattr(b, "text", "") for b in content if getattr(b, "type", None) == "text")
 
 
 # ═══════════════════════════════════════════════════════════
-#  FROM s06 (unchanged): Subagent
+#  来自 s06：子代理
 # ═══════════════════════════════════════════════════════════
 
 SUB_TOOLS = [
@@ -226,31 +238,47 @@ SUB_TOOLS = [
 SUB_HANDLERS = {"bash": run_bash, "read_file": run_read, "write_file": run_write,
                 "edit_file": run_edit, "glob": run_glob}
 
+# 创建子代理：主代理把一个相对独立的任务交给它，最后只接收简短结论。
 def spawn_subagent(description: str) -> str:
     print(f"\n\033[35m[Subagent spawned]\033[0m")
+
+    # 子代理使用自己的消息历史；description 就是主代理分派给它的任务说明。
     messages = [{"role": "user", "content": description}]
+
+    # 最多循环 30 轮，避免子代理因为不断调用工具而无限运行。
     for _ in range(30):
         response = client.messages.create(model=MODEL, system=SUB_SYSTEM,
             messages=messages, tools=SUB_TOOLS, max_tokens=8000)
         messages.append({"role": "assistant", "content": response.content})
+
+        # 如果模型这轮没有请求工具，说明它已经给出最终回答，可以结束子代理循环。
         if response.stop_reason != "tool_use":
             break
+
+        # 收集本轮所有工具调用结果，并作为下一条 user 消息回传给模型。
         results = []
         for block in response.content:
             if block.type == "tool_use":
+                # 子代理的工具调用同样经过主流程的 Hook，例如权限检查和日志记录。
                 blocked = trigger_hooks("PreToolUse", block)
                 if blocked:
                     results.append({"type": "tool_result", "tool_use_id": block.id,
                                     "content": str(blocked)})
                     continue
+
+                # 根据工具名找到对应处理函数；找不到时返回 Unknown，避免直接崩溃。
                 handler = SUB_HANDLERS.get(block.name)
                 output = handler(**block.input) if handler else f"Unknown: {block.name}"
                 trigger_hooks("PostToolUse", block, output)
                 print(f"  \033[90m[sub] {block.name}: {str(output)[:100]}\033[0m")
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": output})
+
         messages.append({"role": "user", "content": results})
+
+    # 优先从最后一条消息中提取文本，作为子代理给主代理的返回值。
     result = extract_text(messages[-1]["content"])
     if not result:
+        # 如果最后一条不是文本，就从后往前找最近的一条 assistant 文本回复。
         for msg in reversed(messages):
             if msg["role"] == "assistant":
                 result = extract_text(msg["content"])
@@ -258,16 +286,17 @@ def spawn_subagent(description: str) -> str:
                     break
         if not result:
             result = "Subagent stopped after 30 turns without final answer."
+
     print(f"\033[35m[Subagent done]\033[0m")
     return result
 
 
 # ═══════════════════════════════════════════════════════════
-#  NEW in s07: load_skill — runtime full content loading
+#  s07 新增：运行时加载完整技能内容
 # ═══════════════════════════════════════════════════════════
 
 def load_skill(name: str) -> str:
-    """Load full skill content. Lookup via registry — no path traversal."""
+    """按技能名加载完整内容；只查注册表，避免路径遍历。"""
     skill = SKILL_REGISTRY.get(name)
     if not skill:
         return f"Skill not found: {name}"
@@ -293,7 +322,7 @@ TOOLS = [
      "input_schema": {"type": "object", "properties": {"todos": {"type": "array", "items": {"type": "object", "properties": {"content": {"type": "string"}, "status": {"type": "string", "enum": ["pending", "in_progress", "completed"]}}, "required": ["content", "status"]}}}, "required": ["todos"]}},
     {"name": "task", "description": "Launch a subagent to handle a complex subtask. Returns only the final conclusion.",
      "input_schema": {"type": "object", "properties": {"description": {"type": "string"}}, "required": ["description"]}},
-    # s07: skill tool (catalog is already in SYSTEM prompt, this loads full content)
+    # s07：技能目录已在 SYSTEM 中，真正需要时再用该工具加载完整内容
     {"name": "load_skill", "description": "Load the full content of a skill by name.",
      "input_schema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
 ]
@@ -307,6 +336,7 @@ TOOL_HANDLERS = {
 
 # ═══════════════════════════════════════════════════════════
 #  FROM s04 (unchanged): Hook System
+#  协助Agent进行工具的调用
 # ═══════════════════════════════════════════════════════════
 
 HOOKS = {"UserPromptSubmit": [], "PreToolUse": [], "PostToolUse": [], "Stop": []}
@@ -324,6 +354,7 @@ def trigger_hooks(event: str, *args):
 DENY_LIST = ["rm -rf /", "sudo", "shutdown", "reboot", "mkfs", "dd if="]
 
 def permission_hook(block):
+    # 在 bash 工具执行前拦截危险命令
     if block.name == "bash":
         for p in DENY_LIST:
             if p in block.input.get("command", ""):
@@ -340,6 +371,7 @@ def context_inject_hook(query: str):
     return None
 
 def summary_hook(messages: list):
+    # 会话停止时统计工具调用次数，便于观察 agent 的行为
     tool_count = sum(1 for m in messages
                      for b in (m.get("content") if isinstance(m.get("content"), list) else [])
                      if isinstance(b, dict) and b.get("type") == "tool_result")
@@ -353,7 +385,7 @@ register_hook("Stop", summary_hook)
 
 
 # ═══════════════════════════════════════════════════════════
-#  agent_loop — same as s05-s06 + nag reminder
+#  agent_loop：沿用 s05-s06，并加入待办提醒
 # ═══════════════════════════════════════════════════════════
 
 rounds_since_todo = 0
@@ -361,6 +393,7 @@ rounds_since_todo = 0
 def agent_loop(messages: list):
     global rounds_since_todo
     while True:
+        # 如果连续多轮使用工具但没有更新 todo，就向模型插入提醒
         if rounds_since_todo >= 3 and messages:
             messages.append({"role": "user",
                              "content": "<reminder>Update your todos.</reminder>"})
@@ -372,7 +405,11 @@ def agent_loop(messages: list):
         )
         messages.append({"role": "assistant", "content": response.content})
 
+        # 当模型不再请求工具时，agent 准备结束；
+        # 但结束前先给 Stop Hook 一个机会。
+        # 如果 Hook 返回了补充指令，就把它加入对话并继续跑；否则真正结束。
         if response.stop_reason != "tool_use":
+            # 没有工具调用时，触发 Stop Hook；Hook 也可以返回内容强制继续对话
             force = trigger_hooks("Stop", messages)
             if force:
                 messages.append({"role": "user", "content": force})

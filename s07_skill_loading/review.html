@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>s07 Skill Loading 复习笔记</title>
+  <style>
+    :root {
+      --ink: #17211d;
+      --muted: #66756f;
+      --paper: #f4efe4;
+      --card: rgba(255, 252, 243, 0.86);
+      --line: rgba(23, 33, 29, 0.16);
+      --green: #1f6b4f;
+      --lime: #c7e36b;
+      --orange: #ef8f45;
+      --blue: #315f7d;
+      --shadow: 0 24px 70px rgba(44, 36, 24, 0.16);
+      --mono: "SFMono-Regular", "Cascadia Code", "Liberation Mono", monospace;
+      --serif: Georgia, "Times New Roman", "Noto Serif SC", serif;
+      --sans: "Trebuchet MS", "Noto Sans SC", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(199, 227, 107, 0.48), transparent 28rem),
+        radial-gradient(circle at 92% 18%, rgba(239, 143, 69, 0.24), transparent 25rem),
+        linear-gradient(135deg, #f7f1df 0%, #eee6d4 45%, #e5ead7 100%);
+      line-height: 1.72;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.4;
+      background-image:
+        linear-gradient(rgba(23, 33, 29, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(23, 33, 29, 0.045) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    .shell {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 54px 0 80px;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 28px;
+      align-items: stretch;
+      min-height: 520px;
+    }
+
+    .hero-main,
+    .hero-side,
+    .card,
+    .flow,
+    .quiz {
+      border: 1px solid var(--line);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero-main {
+      position: relative;
+      overflow: hidden;
+      padding: 54px;
+      border-radius: 36px;
+    }
+
+    .hero-main::after {
+      content: "load_skill()";
+      position: absolute;
+      right: -22px;
+      bottom: 10px;
+      color: rgba(31, 107, 79, 0.08);
+      font-family: var(--mono);
+      font-size: clamp(64px, 10vw, 128px);
+      font-weight: 900;
+      letter-spacing: -0.08em;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid rgba(31, 107, 79, 0.28);
+      border-radius: 999px;
+      color: var(--green);
+      background: rgba(199, 227, 107, 0.22);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    h1 {
+      max-width: 760px;
+      margin: 26px 0 22px;
+      font-family: var(--serif);
+      font-size: clamp(48px, 8vw, 104px);
+      line-height: 0.92;
+      letter-spacing: -0.07em;
+    }
+
+    .lead {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      color: #3f4f49;
+      font-size: 20px;
+    }
+
+    .hero-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 28px;
+      border-radius: 36px;
+    }
+
+    .stamp {
+      align-self: flex-start;
+      padding: 16px 18px;
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      color: var(--green);
+      font-family: var(--mono);
+      font-weight: 900;
+      transform: rotate(-9deg);
+    }
+
+    .mini-map {
+      display: grid;
+      gap: 14px;
+    }
+
+    .mini-map a {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      color: var(--ink);
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.42);
+      transition: transform 180ms ease, background 180ms ease;
+    }
+
+    .mini-map a:hover {
+      transform: translateX(6px);
+      background: rgba(199, 227, 107, 0.3);
+    }
+
+    .section {
+      margin-top: 28px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 54px 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-title h2 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: clamp(34px, 5vw, 64px);
+      line-height: 0.95;
+      letter-spacing: -0.055em;
+    }
+
+    .section-title span {
+      margin-bottom: 16px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      min-height: 210px;
+      padding: 26px;
+      border-radius: 28px;
+    }
+
+    .card:nth-child(1) { grid-column: span 7; }
+    .card:nth-child(2) { grid-column: span 5; }
+    .card:nth-child(3) { grid-column: span 4; }
+    .card:nth-child(4) { grid-column: span 4; }
+    .card:nth-child(5) { grid-column: span 4; }
+
+    .card::before {
+      content: attr(data-index);
+      position: absolute;
+      right: 18px;
+      top: 8px;
+      color: rgba(23, 33, 29, 0.07);
+      font-family: var(--serif);
+      font-size: 88px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .card h3,
+    .flow h3,
+    .quiz h3 {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: 28px;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+    }
+
+    .card p,
+    .flow p,
+    .quiz p {
+      margin: 0;
+      color: #40534b;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: #173528;
+      background: rgba(199, 227, 107, 0.52);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .code {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid rgba(23, 33, 29, 0.12);
+      border-radius: 18px;
+      color: #123026;
+      background: rgba(20, 42, 33, 0.06);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    .flow {
+      padding: 30px;
+      border-radius: 34px;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .step {
+      position: relative;
+      min-height: 170px;
+      padding: 18px;
+      border: 1px solid rgba(23, 33, 29, 0.14);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.38);
+    }
+
+    .step b {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 18px;
+    }
+
+    .table-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: rgba(255, 252, 243, 0.82);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: #173528;
+      background: rgba(199, 227, 107, 0.32);
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .quiz {
+      padding: 30px;
+      border-radius: 34px;
+      background:
+        linear-gradient(135deg, rgba(255, 252, 243, 0.9), rgba(199, 227, 107, 0.18)),
+        var(--card);
+    }
+
+    details {
+      margin-top: 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--green);
+      font-weight: 800;
+    }
+
+    .footer {
+      margin-top: 46px;
+      padding: 24px 0 0;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    @media (max-width: 900px) {
+      .hero,
+      .split { grid-template-columns: 1fr; }
+      .hero-main { padding: 34px; }
+      .card:nth-child(n) { grid-column: 1 / -1; }
+      .timeline { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero" id="top">
+      <div class="hero-main">
+        <span class="eyebrow">s07 · on-demand knowledge injection</span>
+        <h1>Skill Loading 复习笔记</h1>
+        <p class="lead">这一节的核心是“两级知识注入”：启动时只把技能目录放进 SYSTEM，真正需要某个技能时，再通过 <code>load_skill(name)</code> 把完整 <code>SKILL.md</code> 注入对话。这样既节省上下文，又保留按需扩展能力。</p>
+      </div>
+      <aside class="hero-side">
+        <div class="stamp">REVIEW<br />S07</div>
+        <nav class="mini-map" aria-label="复习导航">
+          <a href="#model"><span>心智模型</span><b>01</b></a>
+          <a href="#flow"><span>加载流程</span><b>02</b></a>
+          <a href="#hooks"><span>Hook 与 Agent</span><b>03</b></a>
+          <a href="#quiz"><span>自测题</span><b>04</b></a>
+        </nav>
+      </aside>
+    </section>
+
+    <section class="section" id="model">
+      <div class="section-title">
+        <h2>先抓住一张图</h2>
+        <span>Layer 1 cheap / Layer 2 expensive</span>
+      </div>
+      <div class="grid">
+        <article class="card" data-index="01">
+          <span class="tag">核心概念</span>
+          <h3>两级加载</h3>
+          <p>第 1 层是轻量目录：技能名和一句话描述会进入 SYSTEM。第 2 层是完整内容：只有模型明确调用 <code>load_skill</code> 时，才把对应技能全文通过 tool_result 注入。</p>
+          <div class="code">SYSTEM: Skills available: code-review, pdf...
+Tool: load_skill("code-review")
+Result: 完整 SKILL.md 内容</div>
+        </article>
+        <article class="card" data-index="02">
+          <span class="tag">为什么这样设计</span>
+          <h3>节省上下文</h3>
+          <p>如果启动时塞入所有技能全文，token 成本会快速膨胀。目录常驻、全文按需，是这个 demo 最重要的架构取舍。</p>
+        </article>
+        <article class="card" data-index="03">
+          <span class="tag">入口</span>
+          <h3>SKILLS_DIR</h3>
+          <p><code>SKILLS_DIR = WORKDIR / "skills"</code>，因此技能来自当前工作目录下的 <code>skills/</code> 文件夹。</p>
+        </article>
+        <article class="card" data-index="04">
+          <span class="tag">索引</span>
+          <h3>SKILL_REGISTRY</h3>
+          <p>启动时扫描所有 <code>skills/*/SKILL.md</code>，把 name、description、content 放进注册表。之后加载技能只查注册表，不再根据用户输入拼路径。</p>
+        </article>
+        <article class="card" data-index="05">
+          <span class="tag">安全点</span>
+          <h3>避免路径遍历</h3>
+          <p><code>load_skill(name)</code> 使用注册表查找，而不是直接读取 <code>skills/{name}/SKILL.md</code>，减少恶意 name 越权读取文件的风险。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="section-title">
+        <h2>技能加载流程</h2>
+        <span>from disk → registry → system → tool_result</span>
+      </div>
+      <div class="flow">
+        <h3>从启动到按需注入</h3>
+        <p>这段代码不是每次需要技能时都去磁盘查找，而是在模块加载时先构建内存注册表，然后把轻量目录写入 SYSTEM。</p>
+        <div class="timeline">
+          <div class="step"><b>STEP 1</b><strong>读取配置</strong><p>加载 .env，初始化 Anthropic client、MODEL、WORKDIR。</p></div>
+          <div class="step"><b>STEP 2</b><strong>扫描技能</strong><p><code>_scan_skills()</code> 遍历 <code>skills/</code> 子目录。</p></div>
+          <div class="step"><b>STEP 3</b><strong>解析元信息</strong><p><code>_parse_frontmatter()</code> 解析 SKILL.md 顶部 YAML。</p></div>
+          <div class="step"><b>STEP 4</b><strong>构建 SYSTEM</strong><p><code>build_system()</code> 注入技能名和描述。</p></div>
+          <div class="step"><b>STEP 5</b><strong>按需加载</strong><p>模型调用 <code>load_skill</code>，返回完整内容。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="hooks">
+      <div class="section-title">
+        <h2>Agent、工具与 Hook</h2>
+        <span>main loop / subagent / pre-post-stop</span>
+      </div>
+      <div class="split">
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr><th>模块</th><th>职责</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>TOOLS</code></td><td>告诉模型有哪些工具、每个工具需要什么参数。</td></tr>
+              <tr><td><code>TOOL_HANDLERS</code></td><td>把工具名映射到 Python 函数，真正执行工具逻辑。</td></tr>
+              <tr><td><code>agent_loop</code></td><td>主循环：请求模型、执行工具、回传结果、直到模型不再使用工具。</td></tr>
+              <tr><td><code>spawn_subagent</code></td><td>子代理循环：拥有独立 messages，只把最终摘要返回主代理。</td></tr>
+              <tr><td><code>HOOKS</code></td><td>在关键时机插入逻辑，例如权限检查、日志、停止统计。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <article class="quiz">
+          <h3>Hook 绑定范围怎么记？</h3>
+          <p>Hook 本身是全局注册表。父 agent 和子 agent 的工具调用都会触发 <code>PreToolUse</code> 与 <code>PostToolUse</code>，因为两个循环里都显式调用了 <code>trigger_hooks()</code>。</p>
+          <div class="code">父 agent: PreToolUse → handler → PostToolUse
+子 agent: PreToolUse → handler → PostToolUse
+Stop: 当前只在 agent_loop 结束前触发</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-title">
+        <h2>重点代码速记</h2>
+        <span>memorize by responsibility</span>
+      </div>
+      <div class="grid">
+        <article class="card" data-index="A">
+          <span class="tag">frontmatter</span>
+          <h3>解析 SKILL.md 元数据</h3>
+          <p><code>_parse_frontmatter(text)</code> 只关心文件是否以 <code>---</code> 开头。能解析 YAML 就返回 meta，解析失败则返回空字典。</p>
+        </article>
+        <article class="card" data-index="B">
+          <span class="tag">catalog</span>
+          <h3>目录注入 SYSTEM</h3>
+          <p><code>list_skills()</code> 输出 <code>- **name**: description</code> 列表；<code>build_system()</code> 把它拼进 SYSTEM。</p>
+        </article>
+        <article class="card" data-index="C">
+          <span class="tag">dispatch</span>
+          <h3>工具自动分发</h3>
+          <p>模型只产生工具名和参数。Python 侧通过 <code>TOOL_HANDLERS.get(block.name)</code> 找函数并执行。</p>
+        </article>
+        <article class="card" data-index="D">
+          <span class="tag">stop</span>
+          <h3>何时结束循环</h3>
+          <p>当 <code>response.stop_reason != "tool_use"</code>，说明模型不再请求工具。此时先触发 Stop Hook，若 Hook 没有强制继续，就 return。</p>
+        </article>
+        <article class="card" data-index="E">
+          <span class="tag">todo</span>
+          <h3>待办提醒</h3>
+          <p><code>rounds_since_todo</code> 连续多轮没有更新 todo 时，会追加一条 reminder，提醒模型维护任务列表。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <div class="section-title">
+        <h2>自测题</h2>
+        <span>click to reveal</span>
+      </div>
+      <article class="quiz">
+        <h3>用问题检查自己是否真的懂了</h3>
+        <details>
+          <summary>1. Skill 的完整内容什么时候进入上下文？</summary>
+          <p>只有模型调用 <code>load_skill(name)</code> 后，完整 SKILL.md 才通过工具结果进入对话。</p>
+        </details>
+        <details>
+          <summary>2. 为什么 SYSTEM 里不直接塞全部 SKILL.md？</summary>
+          <p>因为完整技能内容 token 成本高。SYSTEM 只保留目录，能让模型知道“有什么”，但不为暂时不用的技能付出上下文成本。</p>
+        </details>
+        <details>
+          <summary>3. 子代理能加载 skill 吗？</summary>
+          <p>当前代码里子代理的 <code>SUB_TOOLS</code> 不包含 <code>load_skill</code>，所以它不能直接加载 skill。</p>
+        </details>
+        <details>
+          <summary>4. Stop Hook 对子代理生效吗？</summary>
+          <p>当前实现中，Stop Hook 只在父 agent 的 <code>agent_loop</code> 中触发；子代理只触发工具前后的 Hook。</p>
+        </details>
+        <details>
+          <summary>5. <code>safe_path()</code> 解决什么问题？</summary>
+          <p>它把所有文件路径限制在 WORKDIR 内，避免 read/write/edit/glob 等工具访问工作区之外的文件。</p>
+        </details>
+      </article>
+    </section>
+
+    <footer class="footer">
+      复习路径建议：先背“两级加载”，再顺一遍“scan → registry → system → load_skill”，最后理解 agent_loop 如何执行工具与结束循环。
+    </footer>
+  </main>
+</body>
+</html>
