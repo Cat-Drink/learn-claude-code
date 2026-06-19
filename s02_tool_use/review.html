@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>s02: Tool Use — 工具分发笔记</title>
+<style>
+  :root {
+    --bg: #f3efe7;
+    --paper: rgba(255, 252, 246, .86);
+    --paper-solid: #fffaf1;
+    --ink: #171717;
+    --muted: #686057;
+    --line: rgba(42, 34, 24, .12);
+    --accent: #9b5c2f;
+    --accent-strong: #6f3d1f;
+    --accent-soft: #ead7c6;
+    --navy: #172238;
+    --code: #151820;
+    --green: #3f7f55;
+    --amber: #a86a24;
+    --purple: #76528b;
+    --shadow: 0 24px 80px rgba(77, 54, 27, .12), 0 2px 12px rgba(77, 54, 27, .08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    min-height: 100dvh;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans SC", sans-serif;
+    background:
+      radial-gradient(circle at 14% 0%, rgba(155, 92, 47, .18), transparent 32rem),
+      radial-gradient(circle at 88% 8%, rgba(23, 34, 56, .12), transparent 28rem),
+      linear-gradient(180deg, #fbf7ee 0%, var(--bg) 42%, #eee6d9 100%);
+    color: var(--ink);
+    line-height: 1.78;
+    padding: clamp(1.25rem, 4vw, 3.5rem) 1rem;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .22;
+    background-image:
+      linear-gradient(rgba(23, 23, 23, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(23, 23, 23, .035) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(to bottom, #000, transparent 78%);
+  }
+
+  .container {
+    position: relative;
+    width: min(100%, 980px);
+    margin: 0 auto;
+  }
+
+  header {
+    position: relative;
+    overflow: hidden;
+    color: #fffaf1;
+    padding: clamp(2rem, 5vw, 4rem);
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 28px;
+    margin-bottom: 1.5rem;
+    background:
+      radial-gradient(circle at 82% 8%, rgba(214, 159, 98, .34), transparent 22rem),
+      linear-gradient(135deg, #111827 0%, var(--navy) 62%, #271a13 100%);
+    box-shadow: var(--shadow);
+  }
+
+  header::after {
+    content: "";
+    position: absolute;
+    right: -6rem;
+    bottom: -8rem;
+    width: 22rem;
+    height: 22rem;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 999px;
+  }
+
+  header h1 {
+    position: relative;
+    max-width: 13ch;
+    font-size: clamp(2.15rem, 6vw, 4.9rem);
+    line-height: .94;
+    letter-spacing: -.07em;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+
+  header .subtitle {
+    position: relative;
+    max-width: 68ch;
+    color: rgba(255, 250, 241, .78);
+    font-size: clamp(.98rem, 2vw, 1.08rem);
+    text-wrap: pretty;
+  }
+
+  header .tagline {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 1.4rem;
+    background: rgba(255, 250, 241, .08);
+    padding: .78rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 250, 241, .16);
+    border-left: 4px solid #d69f62;
+    color: rgba(255, 250, 241, .88);
+    font-size: .92rem;
+    font-style: italic;
+    backdrop-filter: blur(14px);
+  }
+
+  section {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    margin-bottom: 1rem;
+    box-shadow: 0 16px 46px rgba(77, 54, 27, .07);
+    backdrop-filter: blur(16px);
+  }
+
+  section:nth-of-type(even) { transform: translateX(.35rem); }
+  section:nth-of-type(odd) { transform: translateX(-.15rem); }
+
+  section h2 {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    color: var(--navy);
+    font-size: clamp(1.28rem, 2.4vw, 1.75rem);
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    margin-bottom: 1rem;
+    text-wrap: balance;
+  }
+
+  section h2::before {
+    content: "";
+    flex: 0 0 .55rem;
+    width: .55rem;
+    height: 1.55rem;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  section h3 {
+    color: #34291f;
+    font-size: 1rem;
+    line-height: 1.3;
+    letter-spacing: -.01em;
+    margin: 1.35rem 0 .55rem;
+  }
+
+  p {
+    max-width: 72ch;
+    color: var(--muted);
+    margin-bottom: .85rem;
+    text-wrap: pretty;
+  }
+
+  code {
+    border: 1px solid rgba(155, 92, 47, .18);
+    border-radius: .45rem;
+    background: rgba(155, 92, 47, .08);
+    padding: .08rem .36rem;
+    color: var(--accent-strong);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: .9em;
+  }
+
+  .highlight-box {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(234, 215, 198, .76), rgba(255, 250, 241, .78));
+    border: 1px solid rgba(155, 92, 47, .2);
+    border-left: 5px solid var(--accent);
+    padding: 1rem 1.15rem;
+    border-radius: 16px;
+    margin: 1rem 0;
+    color: #4b3829;
+    font-size: .94rem;
+  }
+
+  .highlight-box strong { color: #23170f; }
+
+  .code-block {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, .04), transparent 38%),
+      var(--code);
+    color: #d7dded;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 16px 36px rgba(21, 24, 32, .18);
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: .86rem;
+    line-height: 1.68;
+    overflow-x: auto;
+    margin: 1rem 0;
+    white-space: pre;
+    tab-size: 2;
+  }
+
+  .code-block code { all: unset; }
+  .code-block .kw { color: #d8b4fe; }
+  .code-block .str { color: #b7e4a8; }
+  .code-block .cm { color: #80889a; font-style: italic; }
+  .code-block .fn { color: #93c5fd; }
+  .code-block .num { color: #fdba74; }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 1rem 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    font-size: .92rem;
+  }
+
+  th, td {
+    padding: .78rem .95rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  th {
+    background: #241a12;
+    color: #fffaf1;
+    font-weight: 650;
+    letter-spacing: .02em;
+  }
+
+  td { background: rgba(255, 250, 241, .72); }
+  tr:last-child td { border-bottom: 0; }
+  tr:hover td { background: rgba(234, 215, 198, .5); }
+
+  ul, ol { padding-left: 1.35rem; margin-bottom: .85rem; }
+  li { margin-bottom: .38rem; color: var(--muted); }
+
+  .diff-add { background: #dcebd8; padding: 0 .28rem; border-radius: .32rem; }
+  .diff-del { background: #f0d3ce; padding: 0 .28rem; border-radius: .32rem; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.45rem;
+    padding: .12rem .52rem;
+    border-radius: .5rem;
+    font-size: .74rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-right: .25rem;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+
+  .badge-old { background: #f0d3ce; color: #7a2e24; }
+  .badge-new { background: #dcebd8; color: #245136; }
+  .badge-core { background: #d9e2ee; color: #18324e; }
+  .badge-cc { background: #f0dfbd; color: #6d4315; }
+
+  .diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .65rem;
+    padding: 1.2rem;
+    border: 1px dashed rgba(155, 92, 47, .3);
+    border-radius: 18px;
+    background: rgba(255, 250, 241, .55);
+    font-size: .92rem;
+    flex-wrap: wrap;
+  }
+
+  .diagram .box {
+    background: var(--accent);
+    color: #fffaf1;
+    padding: .65rem 1rem;
+    border-radius: 12px;
+    font-weight: 700;
+    text-align: center;
+    min-width: 5.2rem;
+    box-shadow: 0 10px 24px rgba(155, 92, 47, .18);
+  }
+
+  .diagram .box.green { background: var(--green); }
+  .diagram .box.orange { background: var(--amber); }
+  .diagram .box.purple { background: var(--purple); }
+  .diagram .arrow { color: rgba(23, 23, 23, .45); font-size: 1.35rem; }
+
+  footer {
+    text-align: center;
+    color: rgba(104, 96, 87, .78);
+    font-size: .84rem;
+    padding: 1.5rem;
+  }
+
+  summary {
+    list-style: none;
+    cursor: pointer;
+    width: fit-content;
+    color: var(--accent-strong);
+    padding: 1rem 0;
+    font-weight: 750;
+    outline: none;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { box-shadow: 0 0 0 4px rgba(155, 92, 47, .18); border-radius: .6rem; }
+  details { margin: .75rem 0; }
+  details > div { padding: .2rem 0 0; }
+  details[open] summary { margin-bottom: .5rem; }
+
+  @media (max-width: 760px) {
+    body { padding: .85rem; }
+    header, section { border-radius: 20px; }
+    section:nth-of-type(even), section:nth-of-type(odd) { transform: none; }
+    table { display: block; overflow-x: auto; white-space: nowrap; }
+    .diagram { flex-direction: column; align-items: stretch; }
+    .diagram .arrow { transform: rotate(90deg); text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>s02: Tool Use — 工具分发</h1>
+  <div class="subtitle">"加一个工具, 只加一个 handler" — 循环不用动, 新工具注册进 dispatch map 就行。</div>
+  <div class="tagline">Harness 层: 工具分发 — 扩展模型能触达的边界。</div>
+</header>
+
+<!-- ============ 核心变化 ============ -->
+<section>
+  <h2>s01 → s02 核心变化</h2>
+  <table>
+    <tr><th>组件</th><th>之前 (s01)</th><th>之后 (s02)</th></tr>
+    <tr>
+      <td>工具数量</td>
+      <td><span class="badge badge-old">1 (bash)</span></td>
+      <td><span class="badge badge-new">5 (+read, write, edit, glob)</span></td>
+    </tr>
+    <tr>
+      <td>工具执行</td>
+      <td>硬编码 <code>run_bash()</code></td>
+      <td><code>TOOL_HANDLERS</code> 查表分发</td>
+    </tr>
+    <tr>
+      <td>路径安全</td>
+      <td>无</td>
+      <td><code>safe_path</code> 校验（仅 file tools）</td>
+    </tr>
+    <tr>
+      <td>循环</td>
+      <td><code>while True</code> + <code>stop_reason</code></td>
+      <td><span class="badge badge-core">与 s01 完全一致</span></td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 5 个工具一览 ============ -->
+<section>
+  <h2>5 个工具一览</h2>
+  <p>s02 从 1 个 bash 扩展到 5 个专用工具，每个工具独立定义、独立实现：</p>
+  <table>
+    <tr><th>工具名</th><th>功能</th><th>关键参数</th></tr>
+    <tr><td><code>bash</code></td><td>执行 shell 命令</td><td><code>command</code></td></tr>
+    <tr><td><code>read_file</code></td><td>读取文件内容</td><td><code>path</code>, <code>limit?</code></td></tr>
+    <tr><td><code>write_file</code></td><td>写入文件</td><td><code>path</code>, <code>content</code></td></tr>
+    <tr><td><code>edit_file</code></td><td>替换文件中的文本（仅一次）</td><td><code>path</code>, <code>old_text</code>, <code>new_text</code></td></tr>
+    <tr><td><code>glob</code></td><td>按 glob 模式查找文件</td><td><code>pattern</code></td></tr>
+  </table>
+</section>
+
+<!-- ============ 工具分发机制 ============ -->
+<section>
+  <h2>工具分发机制 <span class="badge badge-core">核心</span></h2>
+
+  <h3>定义层: TOOLS 数组</h3>
+  <p>告诉模型"我能做什么"，每个工具是一个 JSON Schema 描述：</p>
+  <div class="code-block"><span class="kw">TOOLS</span> = [
+    {<span class="str">"name"</span>: <span class="str">"bash"</span>,       <span class="str">"description"</span>: <span class="str">"Run a shell command."</span>, ...},
+    {<span class="str">"name"</span>: <span class="str">"read_file"</span>,  <span class="str">"description"</span>: <span class="str">"Read file contents."</span>,  ...},
+    {<span class="str">"name"</span>: <span class="str">"write_file"</span>, <span class="str">"description"</span>: <span class="str">"Write content to file."</span>, ...},
+    {<span class="str">"name"</span>: <span class="str">"edit_file"</span>,  <span class="str">"description"</span>: <span class="str">"Replace text in file once."</span>, ...},
+    {<span class="str">"name"</span>: <span class="str">"glob"</span>,       <span class="str">"description"</span>: <span class="str">"Find files by pattern."</span>, ...},
+]</div>
+
+  <h3>实现层: TOOL_HANDLERS 字典</h3>
+  <p>工具名 → 处理函数的映射。这是让循环不变的关键：</p>
+  <div class="code-block"><span class="kw">TOOL_HANDLERS</span> = {
+    <span class="str">"bash"</span>:       run_bash,
+    <span class="str">"read_file"</span>:  run_read,
+    <span class="str">"write_file"</span>: run_write,
+    <span class="str">"edit_file"</span>:  run_edit,
+    <span class="str">"glob"</span>:       run_glob,
+}</div>
+
+  <h3>执行层: 循环中只改了一行</h3>
+  <div class="code-block"><span class="cm"># s01: 硬编码调用</span>
+output = <span class="fn">run_bash</span>(block.input[<span class="str">"command"</span>])
+
+<span class="cm"># s02: 查表分发</span>
+handler = TOOL_HANDLERS[block.name]
+output = <span class="fn">handler</span>(**block.input)</div>
+
+  <div class="highlight-box">
+    <strong>加一个工具 = 两步走:</strong><br>
+    ① 在 <code>TOOLS</code> 数组加一条描述<br>
+    ② 在 <code>TOOL_HANDLERS</code> 字典加一行映射<br>
+    <strong>循环不变</strong> — while True 一行都没改。
+  </div>
+</section>
+
+<!-- ============ 新增工具实现 ============ -->
+<section>
+  <h2>新增工具实现详解</h2>
+
+  <h3>safe_path — 路径安全守卫</h3>
+  <div class="code-block"><span class="kw">def</span> <span class="fn">safe_path</span>(p: <span class="kw">str</span>) -> Path:
+    path = (WORKDIR / p).resolve()
+    <span class="kw">if not</span> path.is_relative_to(WORKDIR):
+        <span class="kw">raise</span> ValueError(<span class="str">f"Path escapes workspace: {p}"</span>)
+    <span class="kw">return</span> path</div>
+  <p>防止路径穿越攻击（如 <code>../../../etc/passwd</code>）。所有文件工具都通过 <code>safe_path</code> 校验。</p>
+
+  <h3>run_read</h3>
+  <div class="code-block"><span class="kw">def</span> <span class="fn">run_read</span>(path: <span class="kw">str</span>, limit: <span class="kw">int | None</span> = <span class="kw">None</span>) -> <span class="kw">str</span>:
+    lines = safe_path(path).read_text().splitlines()
+    <span class="kw">if</span> limit <span class="kw">and</span> limit < len(lines):
+        lines = lines[:limit] + [<span class="str">f"... ({len(lines) - limit} more lines)"</span>]
+    <span class="kw">return</span> <span class="str">"\n"</span>.join(lines)</div>
+  <p>支持 <code>limit</code> 参数截断输出，防止大文件撑爆上下文。</p>
+
+  <h3>run_edit — 精确文本替换</h3>
+  <div class="code-block"><span class="kw">def</span> <span class="fn">run_edit</span>(path, old_text, new_text):
+    text = safe_path(path).read_text()
+    <span class="kw">if</span> old_text <span class="kw">not in</span> text:
+        <span class="kw">return</span> <span class="str">"Error: text not found"</span>
+    safe_path(path).write_text(text.replace(old_text, new_text, <span class="num">1</span>))
+    <span class="kw">return</span> <span class="str">f"Edited {path}"</span></div>
+  <p>只替换<strong>第一次</strong>匹配，精确匹配（不是模糊/正则），避免误改。</p>
+
+  <h3>run_glob</h3>
+  <div class="code-block"><span class="kw">def</span> <span class="fn">run_glob</span>(pattern):
+    <span class="kw">import</span> glob <span class="kw">as</span> g
+    <span class="kw">for</span> match <span class="kw">in</span> g.glob(pattern, root_dir=WORKDIR):
+        <span class="kw">if</span> (WORKDIR / match).resolve().is_relative_to(WORKDIR):
+            results.append(match)
+    <span class="kw">return</span> <span class="str">"\n"</span>.join(results) <span class="kw">if</span> results <span class="kw">else</span> <span class="str">"(no matches)"</span></div>
+  <p>同样经过路径安全检查。</p>
+</section>
+
+<!-- ============ 多工具调用 ============ -->
+<section>
+  <h2>多工具调用</h2>
+  <p>模型经常一次返回多个 <code>tool_use</code> block：</p>
+  <div class="diagram">
+    <div class="box">读 a.py</div>
+    <div class="arrow">+</div>
+    <div class="box">读 b.py</div>
+    <div class="arrow">+</div>
+    <div class="box green">glob *.py</div>
+  </div>
+  <p>教学版按 <code>response.content</code> 原始顺序<strong>逐个执行</strong>。</p>
+
+  <div class="highlight-box">
+    <strong>CC 的做法更复杂:</strong> 按原始顺序切成连续 batch，batch 内并发安全的工具并行执行，batch 间严格顺序。
+  </div>
+</section>
+
+<!-- ============ 速查表 ============ -->
+<section>
+  <h2>核心概念速查</h2>
+  <table>
+    <tr><th>概念</th><th>一句话</th></tr>
+    <tr><td><code>TOOL_HANDLERS</code></td><td>工具名 → 处理函数的字典。加工具 = 加一行映射</td></tr>
+    <tr><td>工具定义 (TOOLS)</td><td>告诉模型"我能做什么"的 JSON schema</td></tr>
+    <tr><td>多工具调用</td><td>模型可一次返回多个 tool_use，教学版按原始顺序逐个执行</td></tr>
+    <tr><td>循环不变</td><td>s01 的 <code>while True</code> 循环一行都没改</td></tr>
+    <tr><td>safe_path</td><td>路径安全守卫，防止路径穿越攻击</td></tr>
+  </table>
+</section>
+
+<!-- ============ 深入 CC ============ -->
+<details>
+<summary>深入 CC 源码 <span class="badge badge-cc">进阶</span></summary>
+<div>
+
+<section>
+  <h2>CC 工具定义方式</h2>
+  <p>教学版: TOOLS 数组 + TOOL_HANDLERS 字典，定义和实现分开。<br>
+  CC: 每个工具是 <code>buildTool()</code> 创建的独立对象，包含 schema、验证、权限、执行。<code>getAllBaseTools()</code> 汇总所有工具。</p>
+</section>
+
+<section>
+  <h2>并发安全判断: isConcurrencySafe()</h2>
+  <table>
+    <tr><th>工具</th><th>isReadOnly</th><th>isConcurrencySafe</th></tr>
+    <tr><td>FileRead</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Glob</td><td>✅</td><td>✅</td></tr>
+    <tr><td>Bash <code>ls</code></td><td>✅</td><td>✅ ← 关键差异</td></tr>
+    <tr><td>Bash <code>rm</code></td><td>❌</td><td>❌</td></tr>
+    <tr><td>TaskCreate</td><td>❌</td><td>✅（每次都写不同文件）</td></tr>
+  </table>
+  <p>CC 不是简单地把“只读工具”等同于“可并发工具”，而是把工具语义、参数风险和副作用范围一起纳入判断。这样既能提升响应速度，也能避免写操作互相踩踏。</p>
+</section>
+
+<section>
+  <h2>从教学版到工程版</h2>
+  <p>教学版保留最小心智模型：定义工具、注册 handler、循环里按名称分发。工程版会继续叠加权限确认、参数校验、并发调度、错误恢复和可观测性。</p>
+  <div class="highlight-box">
+    <strong>记忆锚点:</strong> s02 的重点不是“多了几个工具”，而是把工具调用从硬编码升级成可扩展的 dispatch 机制。
+  </div>
+</section>
+
+</div>
+</details>
+
+<footer>s02_tool_use / review note</footer>
+
+</div>
+</body>
+</html>

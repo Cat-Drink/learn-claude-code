@@ -16,6 +16,7 @@ s02: Tool Use — 在 s01 基础上新增 4 个工具 + 分发映射。
 import os, subprocess
 from pathlib import Path
 
+# ---
 try:
     import readline
     readline.parse_and_bind('set bind-tty-special-chars off')
@@ -24,6 +25,7 @@ try:
     readline.parse_and_bind('set convert-meta off')
 except ImportError:
     pass
+# ---
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
@@ -32,11 +34,14 @@ load_dotenv(override=True)
 if os.getenv("ANTHROPIC_BASE_URL"):
     os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
 
+# 将当前启动目录作为 Agent 的工作区，后续文件工具都限制在该目录内。
 WORKDIR = Path.cwd()
 client = Anthropic(base_url=os.getenv("ANTHROPIC_BASE_URL"))
 MODEL = os.environ["MODEL_ID"]
 
+# System prompt 告诉模型它是一个代码 Agent，并鼓励它通过工具完成任务。
 SYSTEM = f"You are a coding agent at {WORKDIR}. Use tools to solve tasks. Act, don't explain."
+# 表达的是模型的行为，而不是它的能力。
 
 
 # ═══════════════════════════════════════════════════════════
@@ -64,23 +69,35 @@ def run_bash(command: str) -> str:
 # ═══════════════════════════════════════════════════════════
 
 def safe_path(p: str) -> Path:
+    # 所有文件工具都会先调用这个函数，把模型传入的路径转换为安全的绝对路径。
+    # WORKDIR / p 表示默认把相对路径放到当前工作区下；如果 p 是绝对路径，Path 会以绝对路径为准。
+    # resolve() 会消除路径中的 ./、../ 和符号链接，得到真实路径，方便后面做边界判断。
     path = (WORKDIR / p).resolve()
+    # 只允许访问 WORKDIR 内部的文件；如果真实路径不在工作区内，就拒绝本次操作。
     if not path.is_relative_to(WORKDIR):
         raise ValueError(f"Path escapes workspace: {p}")
+    # 返回校验通过后的绝对路径，供 read/write/edit 等工具继续使用。
     return path
 
 
 def run_read(path: str, limit: int | None = None) -> str:
     try:
+        # 先通过 safe_path 校验路径，确保只能读取工作区内的文件。
+        # read_text() 读取整个文件内容，splitlines() 按行拆分，方便后面按 limit 截断。
         lines = safe_path(path).read_text().splitlines()
+        # 如果调用方传了 limit，并且文件行数超过 limit，只返回前 limit 行。
+        # 最后一行追加省略提示，告诉模型还有多少行没有返回，避免一次性塞入过多上下文。
         if limit and limit < len(lines):
             lines = lines[:limit] + [f"... ({len(lines) - limit} more lines)"]
+        # 工具结果必须是字符串，所以把行列表重新用换行符拼回文本。
         return "\n".join(lines)
     except Exception as e:
+        # 文件不存在、路径越界、权限不足等异常都会被转成字符串返回给模型。
         return f"Error: {e}"
 
 
 def run_write(path: str, content: str) -> str:
+    # 执行创建并写入文件的动作
     try:
         file_path = safe_path(path)
         file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -91,6 +108,7 @@ def run_write(path: str, content: str) -> str:
 
 
 def run_edit(path: str, old_text: str, new_text: str) -> str:
+    # 执行编辑文件的动作
     try:
         file_path = safe_path(path)
         text = file_path.read_text()
@@ -104,18 +122,25 @@ def run_edit(path: str, old_text: str, new_text: str) -> str:
 
 def run_glob(pattern: str) -> str:
     import glob as g
+    # glob通配符模式匹配文件路径
     try:
+        # 收集所有匹配到的路径，最终以换行分隔的字符串返回给模型。
         results = []
+        # root_dir=WORKDIR 表示从工作区开始匹配，并让 glob 返回相对于 WORKDIR 的路径。
         for match in g.glob(pattern, root_dir=WORKDIR):
+            # 虽然 root_dir 已经限制了搜索起点，但仍对每个结果做 resolve 校验，避免符号链接等路径逃逸。
             if (WORKDIR / match).resolve().is_relative_to(WORKDIR):
                 results.append(match)
+        # 有结果时返回一行一个路径；没有结果时返回明确提示，方便模型判断下一步。
         return "\n".join(results) if results else "(no matches)"
     except Exception as e:
+        # pattern 非法或遍历过程中出错时，把异常转成工具结果返回。
         return f"Error: {e}"
 
 
 # ═══════════════════════════════════════════════════════════
 #  NEW in s02: 工具定义（s01 只有一个 bash，现在扩展到 5 个）
+#  TOOLS本质上只是告诉模型：你有这些东西可以用，至于你怎么用，用在哪里则是看模型的需求
 # ═══════════════════════════════════════════════════════════
 
 TOOLS = [
@@ -133,6 +158,8 @@ TOOLS = [
 
 # ═══════════════════════════════════════════════════════════
 #  NEW in s02: 工具分发映射（s01 是硬编码 run_bash，现在改为查表）
+#  TOOL_HANDLERS 是一个字典，键是工具名，值是对应的本地函数。
+#  当模型调用一个工具时，根据工具名从这个映射中查找对应的函数，再把模型输入的参数展开传入。
 # ═══════════════════════════════════════════════════════════
 
 TOOL_HANDLERS = {
@@ -153,6 +180,7 @@ def agent_loop(messages: list):
             model=MODEL, system=SYSTEM, messages=messages,
             tools=TOOLS, max_tokens=8000,
         )
+        # 保留模型原始 content，里面可能同时包含 text 和 tool_use block。
         messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason != "tool_use":
@@ -162,11 +190,13 @@ def agent_loop(messages: list):
         for block in response.content:
             if block.type == "tool_use":
                 print(f"\033[33m> {block.name}\033[0m")
+                # 根据模型请求的工具名查找本地函数，并把 input_schema 中的参数展开传入。
                 handler = TOOL_HANDLERS.get(block.name)
                 output = handler(**block.input) if handler else f"Unknown: {block.name}"
                 print(str(output)[:200])
                 results.append({"type": "tool_result", "tool_use_id": block.id, "content": output})
 
+        # Anthropic API 要求把 tool_result 作为下一轮 user 消息发回模型。
         messages.append({"role": "user", "content": results})
 
 
