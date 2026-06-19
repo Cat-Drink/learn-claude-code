@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-s03_permission.py - Permission System
+s03_permission.py - 权限系统
 
-Three gates inserted before tool execution:
+在工具执行前插入三道关卡：
 
-    Gate 1: Hard deny list (rm -rf /, sudo, ...)
-    Gate 2: Rule matching (write outside workspace? destructive cmd?)
-    Gate 3: User approval (pause and wait for confirmation)
+    关卡 1：硬性拒绝列表（rm -rf /、sudo 等）
+    关卡 2：规则匹配（是否写入工作区外？是否为破坏性命令？）
+    关卡 3：用户审批（暂停并等待用户确认）
 
     +-------+    +--------+    +--------+    +--------+    +------+
     | Tool  | -> | Gate 1 | -> | Gate 2 | -> | Gate 3 | -> | Exec |
@@ -16,15 +16,15 @@ Three gates inserted before tool execution:
          v            v             v             v
       (normal)     (blocked)    (ask user)   (user says no?)
 
-Only one line added to the agent loop:
+只在 agent 循环中新增一行：
 
     if not check_permission(block):
         continue
 
-Builds on s02 (multi-tool). Usage:
+基于 s02（多工具）继续构建。用法：
 
     python s03_permission/code.py
-    Needs: pip install anthropic python-dotenv + ANTHROPIC_API_KEY in .env
+    依赖：pip install anthropic python-dotenv，并在 .env 中配置 ANTHROPIC_API_KEY
 """
 
 import os, subprocess
@@ -146,6 +146,7 @@ TOOL_HANDLERS = {
 # ═══════════════════════════════════════════════════════════
 
 # Gate 1: Hard deny list — always forbidden
+# 这里放无条件禁止的高风险命令片段，一旦命中就直接拒绝，不进入用户审批。类似黑名单。
 DENY_LIST = ["rm -rf /", "sudo", "shutdown", "reboot", "mkfs", "dd if=", "> /dev/sda"]
 
 def check_deny_list(command: str) -> str | None:
@@ -160,6 +161,7 @@ PERMISSION_RULES = [
     {"tools": ["write_file", "edit_file"],
      "check": lambda args: not (WORKDIR / args.get("path", "")).resolve().is_relative_to(WORKDIR),
      "message": "Writing outside workspace"},
+     # 这里是 bash 命令，出现这些片段时不一定绝对禁止，但需要先让用户确认。
     {"tools": ["bash"],
      "check": lambda args: any(kw in args.get("command", "") for kw in ["rm ", "> /etc/", "chmod 777"]),
      "message": "Potentially destructive command"},
@@ -182,13 +184,17 @@ def ask_user(tool_name: str, args: dict, reason: str) -> str:
 
 # Pipeline: all three gates chained
 def check_permission(block) -> bool:
+    # 只有 bash 命令需要先检查硬性拒绝列表；文件工具由 safe_path 和规则共同保护。
     if block.name == "bash":
         reason = check_deny_list(block.input.get("command", ""))
         if reason:
             print(f"\n\033[31m⛔ {reason}\033[0m")
             return False
+
+    # 命中规则时暂停执行，把最终决定权交给用户。
     reason = check_rules(block.name, block.input)
     if reason:
+        # 提示用户确认
         decision = ask_user(block.name, block.input, reason)
         if decision == "deny":
             return False

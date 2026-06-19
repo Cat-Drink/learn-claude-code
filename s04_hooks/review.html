@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>s04 Hooks 复习笔记</title>
+  <style>
+    :root {
+      --bg: #0d1020;
+      --ink: #12152a;
+      --paper: #f4efe3;
+      --paper-2: #e7dcc7;
+      --muted: #6d6a62;
+      --line: rgba(18, 21, 42, .16);
+      --violet: #6c5ce7;
+      --cyan: #2aa7b8;
+      --orange: #d8893a;
+      --red: #c65345;
+      --green: #658f53;
+      --shadow: 0 28px 90px rgba(0, 0, 0, .35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "LXGW WenKai", "Noto Serif SC", "Songti SC", Georgia, serif;
+      background:
+        radial-gradient(circle at 14% 8%, rgba(108, 92, 231, .35), transparent 30rem),
+        radial-gradient(circle at 82% 12%, rgba(42, 167, 184, .24), transparent 28rem),
+        radial-gradient(circle at 54% 82%, rgba(216, 137, 58, .24), transparent 34rem),
+        linear-gradient(135deg, #080b17, #12162b 52%, #0b0d18);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .28;
+      background-image:
+        linear-gradient(rgba(244, 239, 227, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(244, 239, 227, .07) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: linear-gradient(to bottom, black 0%, transparent 90%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 46px 0 72px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 520px;
+      padding: 54px;
+      border-radius: 38px;
+      background:
+        linear-gradient(135deg, rgba(244, 239, 227, .98), rgba(231, 220, 199, .95)),
+        repeating-linear-gradient(-12deg, transparent 0 20px, rgba(18, 21, 42, .04) 20px 21px);
+      border: 1px solid rgba(244, 239, 227, .52);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "HOOKS";
+      position: absolute;
+      right: -14px;
+      bottom: -42px;
+      color: rgba(18, 21, 42, .055);
+      font: 1000 170px/.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.32);
+      color: var(--muted);
+      font: 800 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--violet);
+      box-shadow: 0 0 0 6px rgba(108, 92, 231, .15);
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 28px 0 18px;
+      font-size: clamp(44px, 8vw, 100px);
+      line-height: .88;
+      letter-spacing: -.085em;
+    }
+
+    .lead {
+      max-width: 760px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.85;
+    }
+
+    .hero-map {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 44px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .event-card {
+      min-height: 158px;
+      padding: 20px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.28);
+      backdrop-filter: blur(10px);
+    }
+
+    .event-card .num {
+      display: inline-grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      margin-bottom: 18px;
+      border-radius: 50%;
+      color: white;
+      font: 900 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--violet);
+    }
+
+    .event-card:nth-child(2) .num { background: var(--orange); }
+    .event-card:nth-child(3) .num { background: var(--cyan); }
+    .event-card:nth-child(4) .num { background: var(--green); }
+
+    .event-card h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      letter-spacing: -.04em;
+    }
+
+    .event-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    .section {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 24px;
+      margin-top: 30px;
+      align-items: start;
+    }
+
+    .side {
+      position: sticky;
+      top: 24px;
+      padding: 24px 8px;
+      color: var(--paper);
+    }
+
+    .side h2 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+
+    .side p {
+      margin: 0;
+      color: rgba(244, 239, 227, .68);
+      line-height: 1.8;
+    }
+
+    .stack { display: grid; gap: 18px; }
+
+    .note {
+      padding: 28px;
+      border-radius: 30px;
+      background: rgba(244, 239, 227, .97);
+      border: 1px solid rgba(244, 239, 227, .48);
+      box-shadow: 0 18px 54px rgba(0,0,0,.25);
+    }
+
+    .note h3 {
+      margin: 0 0 14px;
+      font-size: 28px;
+      line-height: 1.08;
+      letter-spacing: -.045em;
+    }
+
+    .note p, .note li {
+      color: var(--muted);
+      line-height: 1.85;
+      font-size: 16px;
+    }
+
+    .note ul { margin: 12px 0 0; padding-left: 20px; }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: rgba(18, 21, 42, .08);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: .92em;
+    }
+
+    .code {
+      overflow: auto;
+      margin-top: 16px;
+      padding: 20px;
+      border-radius: 22px;
+      color: #f4efe3;
+      background: #111527;
+      border: 1px solid rgba(244, 239, 227, .14);
+      font: 14px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .code .k { color: #f2c879; }
+    .code .s { color: #9bd884; }
+    .code .c { color: #8b91a7; }
+    .code .f { color: #88d5e3; }
+    .code .r { color: #ef8b7d; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .step {
+      min-height: 106px;
+      padding: 15px;
+      border-radius: 18px;
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .step b {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font-family: "LXGW WenKai", "Noto Serif SC", serif;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .mini {
+      padding: 22px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.32);
+    }
+
+    .mini h4 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      letter-spacing: -.03em;
+    }
+
+    .hook-row {
+      display: grid;
+      grid-template-columns: 160px 1fr 150px;
+      gap: 12px;
+      align-items: stretch;
+      margin-top: 12px;
+    }
+
+    .hook-cell {
+      padding: 16px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.3);
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .hook-cell strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+
+    details {
+      padding: 17px 18px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.34);
+    }
+
+    summary {
+      cursor: pointer;
+      list-style: none;
+      font-weight: 900;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    details p { margin: 12px 0 0; }
+
+    .terminal {
+      padding: 22px;
+      border-radius: 24px;
+      color: #d9f7de;
+      background: #080b0e;
+      border: 1px solid rgba(217, 247, 222, .14);
+      font: 14px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.035);
+    }
+
+    .terminal .dim { color: #7b857f; }
+    .terminal .cyan { color: #74dce8; }
+    .terminal .yellow { color: #f0d173; }
+
+    .footer {
+      margin-top: 34px;
+      padding: 28px;
+      border-radius: 28px;
+      color: rgba(244, 239, 227, .74);
+      background: rgba(244, 239, 227, .07);
+      border: 1px solid rgba(244, 239, 227, .16);
+      line-height: 1.8;
+    }
+
+    @media (max-width: 980px) {
+      .hero { padding: 34px; min-height: auto; }
+      .hero-map, .section, .flow, .matrix, .hook-row { grid-template-columns: 1fr; }
+      .side { position: static; }
+      .hero::after { font-size: 92px; letter-spacing: -10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> s04_hooks / review note</div>
+      <h1>把扩展逻辑挂到事件上</h1>
+      <p class="lead">s04 的核心不是增加更多工具，而是引入 <strong>Hook System</strong>：主循环只在关键时机触发事件，权限检查、日志、输出检查、结束统计都变成可注册的回调。</p>
+
+      <div class="hero-map">
+        <article class="event-card">
+          <span class="num">01</span>
+          <h2>UserPromptSubmit</h2>
+          <p>用户输入后、发送给 LLM 前触发。适合注入上下文或记录输入。</p>
+        </article>
+        <article class="event-card">
+          <span class="num">02</span>
+          <h2>PreToolUse</h2>
+          <p>工具执行前触发。权限检查和工具调用日志都挂在这里。</p>
+        </article>
+        <article class="event-card">
+          <span class="num">03</span>
+          <h2>PostToolUse</h2>
+          <p>工具执行后触发。适合检查输出大小、审计或清理。</p>
+        </article>
+        <article class="event-card">
+          <span class="num">04</span>
+          <h2>Stop</h2>
+          <p>LLM 不再请求工具、循环准备结束时触发。这里打印调用统计。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>为什么需要 Hook？</h2>
+        <p>没有 hook 时，主循环会越来越臃肿；有 hook 后，扩展逻辑可以独立注册。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <h3>一句话理解</h3>
+          <p><strong>hook 就是在固定流程的关键节点预留插口。</strong>主循环走到某个节点时喊一声：“这个事件发生了，谁要处理？”注册在该事件上的函数就会依次执行。</p>
+          <div class="matrix">
+            <div class="mini">
+              <h4>没有 hook</h4>
+              <p><code>agent_loop</code> 直接写权限检查、日志、统计、输出检查。功能越多，主流程越乱。</p>
+            </div>
+            <div class="mini">
+              <h4>有 hook</h4>
+              <p><code>agent_loop</code> 只触发事件。要加能力，只需要写函数并 <code>register_hook()</code>。</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="note">
+          <h3>主流程地图</h3>
+          <div class="flow">
+            <div class="step"><b>用户输入</b>UserPromptSubmit</div>
+            <div class="step"><b>发给 LLM</b>messages + tools</div>
+            <div class="step"><b>LLM 决策</b>是否 tool_use</div>
+            <div class="step"><b>工具前</b>PreToolUse</div>
+            <div class="step"><b>执行工具</b>TOOL_HANDLERS</div>
+            <div class="step"><b>工具后</b>PostToolUse</div>
+            <div class="step"><b>结束时</b>Stop</div>
+          </div>
+          <pre class="code"><span class="c"># s04 的主循环不再写死权限检查</span>
+blocked = <span class="f">trigger_hooks</span>(<span class="s">"PreToolUse"</span>, block)
+<span class="k">if</span> blocked:
+    <span class="k">return</span> tool_result_with_reason
+
+output = handler(**block.input)
+<span class="f">trigger_hooks</span>(<span class="s">"PostToolUse"</span>, block, output)</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>Hook 系统三件套</h2>
+        <p>复习时先记住这三个：注册表、注册函数、触发函数。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <h3>1. HOOKS：事件到回调列表的映射</h3>
+          <p><code>HOOKS</code> 是一个字典。key 是事件名，value 是这个事件上挂载的所有回调函数。</p>
+          <pre class="code">HOOKS = {
+    <span class="s">"UserPromptSubmit"</span>: [],
+    <span class="s">"PreToolUse"</span>: [],
+    <span class="s">"PostToolUse"</span>: [],
+    <span class="s">"Stop"</span>: []
+}</pre>
+        </article>
+
+        <article class="note">
+          <h3>2. register_hook：把函数挂到事件上</h3>
+          <p>它只做一件事：把回调函数追加到某个事件的列表里。注册顺序就是执行顺序。</p>
+          <pre class="code"><span class="k">def</span> <span class="f">register_hook</span>(event, callback):
+    HOOKS[event].append(callback)
+
+<span class="f">register_hook</span>(<span class="s">"PreToolUse"</span>, permission_hook)
+<span class="f">register_hook</span>(<span class="s">"PreToolUse"</span>, log_hook)</pre>
+        </article>
+
+        <article class="note">
+          <h3>3. trigger_hooks：按顺序执行回调</h3>
+          <p>它会遍历该事件上的所有 hook。只要某个 hook 返回非 <code>None</code>，就提前停止，并把这个返回值交回主流程。</p>
+          <pre class="code"><span class="k">def</span> <span class="f">trigger_hooks</span>(event, *args):
+    <span class="k">for</span> callback <span class="k">in</span> HOOKS[event]:
+        result = callback(*args)
+        <span class="k">if</span> result <span class="k">is not</span> None:
+            <span class="k">return</span> result
+    <span class="k">return</span> None</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>四类 Hook 的职责</h2>
+        <p>每个 hook 都有明确触发时机。不要只背函数名，要记住它发生在流程哪里。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <h3>事件 — 函数 — 目的</h3>
+          <div class="hook-row">
+            <div class="hook-cell"><strong>UserPromptSubmit</strong>发送给 LLM 前</div>
+            <div class="hook-cell"><strong>context_inject_hook</strong>打印当前工作区，也可以扩展为注入项目上下文。</div>
+            <div class="hook-cell"><strong>返回</strong>None，不拦截</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-cell"><strong>PreToolUse</strong>工具执行前</div>
+            <div class="hook-cell"><strong>permission_hook</strong>从 s03 迁移来的权限检查：硬拒绝、危险命令审批、路径越界审批。</div>
+            <div class="hook-cell"><strong>返回</strong>拒绝原因或 None</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-cell"><strong>PreToolUse</strong>工具执行前</div>
+            <div class="hook-cell"><strong>log_hook</strong>记录工具名和参数预览，帮助观察 agent 准备调用什么。</div>
+            <div class="hook-cell"><strong>返回</strong>None，不拦截</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-cell"><strong>PostToolUse</strong>工具执行后</div>
+            <div class="hook-cell"><strong>large_output_hook</strong>发现超大输出，提醒可能撑爆上下文。</div>
+            <div class="hook-cell"><strong>返回</strong>None</div>
+          </div>
+          <div class="hook-row">
+            <div class="hook-cell"><strong>Stop</strong>循环结束前</div>
+            <div class="hook-cell"><strong>summary_hook</strong>统计本轮会话产生了多少个 tool_result。</div>
+            <div class="hook-cell"><strong>返回</strong>None</div>
+          </div>
+        </article>
+
+        <article class="note">
+          <h3>PreToolUse 的顺序很重要</h3>
+          <p><code>permission_hook</code> 先注册，<code>log_hook</code> 后注册，所以工具执行前会先检查权限，再记录日志。如果权限 hook 返回拒绝原因，<code>trigger_hooks()</code> 会提前停止，<code>log_hook</code> 不会执行。</p>
+          <pre class="code"><span class="f">register_hook</span>(<span class="s">"PreToolUse"</span>, permission_hook)
+<span class="f">register_hook</span>(<span class="s">"PreToolUse"</span>, log_hook)
+
+<span class="c"># 执行顺序：</span>
+permission_hook → log_hook → TOOL_HANDLERS[x]</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>权限 Hook</h2>
+        <p>s03 的权限管道没有消失，只是从主循环搬到了 PreToolUse hook。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <h3>permission_hook 的三层检查</h3>
+          <ul>
+            <li><strong>硬性拒绝：</strong><code>DENY_LIST</code> 命中后直接返回 <code>Permission denied by deny list</code>。</li>
+            <li><strong>危险命令审批：</strong><code>DESTRUCTIVE</code> 命中后询问用户，用户不输入 <code>y/yes</code> 就拒绝。</li>
+            <li><strong>路径越界审批：</strong><code>write_file</code> / <code>edit_file</code> 写到工作区外时询问用户。</li>
+          </ul>
+          <pre class="code"><span class="k">if</span> block.name == <span class="s">"bash"</span>:
+    check DENY_LIST       <span class="c"># 直接拦截</span>
+    check DESTRUCTIVE     <span class="c"># 用户审批</span>
+
+<span class="k">if</span> block.name <span class="k">in</span> (<span class="s">"write_file"</span>, <span class="s">"edit_file"</span>):
+    check path outside WORKDIR</pre>
+        </article>
+
+        <article class="note">
+          <h3>返回值就是控制信号</h3>
+          <p>在这个教学版本里，hook 的返回值很关键：返回 <code>None</code> 表示继续；返回字符串表示拦截，并把字符串作为原因返回给 LLM。</p>
+          <pre class="code">blocked = <span class="f">trigger_hooks</span>(<span class="s">"PreToolUse"</span>, block)
+<span class="k">if</span> blocked:
+    results.append({
+        <span class="s">"type"</span>: <span class="s">"tool_result"</span>,
+        <span class="s">"content"</span>: str(blocked)
+    })
+    <span class="k">continue</span></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>终端输出怎么读</h2>
+        <p>看到 [HOOK] 开头的内容，说明某个事件点上的 hook 被触发了。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <h3>示例：普通问候</h3>
+          <div class="terminal">
+            <span class="cyan">s04 &gt;&gt;</span> 你好<br>
+            <span class="dim">[HOOK] UserPromptSubmit: working in /opt/learn-claude-code</span><br>
+            <span class="dim">[HOOK] Stop: session used 0 tool calls</span><br>
+            你好！有什么我可以帮你的吗？
+          </div>
+          <p>这里没有工具调用，所以不会触发 <code>PreToolUse</code> / <code>PostToolUse</code>。只触发了用户提交前的 <code>UserPromptSubmit</code> 和结束前的 <code>Stop</code>。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side">
+        <h2>自测题</h2>
+        <p>用这几题检查是否真正理解 s04。</p>
+      </aside>
+      <div class="stack">
+        <article class="note">
+          <details>
+            <summary>1. log_hook 在什么情况下触发？</summary>
+            <p>LLM 返回 <code>tool_use</code>，主循环准备执行工具前触发 <code>PreToolUse</code>。如果前面的 <code>permission_hook</code> 没有拦截，才会执行 <code>log_hook</code>。</p>
+          </details>
+          <br>
+          <details>
+            <summary>2. 为什么 permission_hook 返回字符串会阻止工具执行？</summary>
+            <p>因为 <code>trigger_hooks()</code> 遇到非 <code>None</code> 返回值会提前停止，并把返回值交给主循环。主循环把它包装成 <code>tool_result</code> 后 <code>continue</code>，不会执行 handler。</p>
+          </details>
+          <br>
+          <details>
+            <summary>3. s04 和 s03 的最大区别是什么？</summary>
+            <p>s03 在主循环里直接调用 <code>check_permission()</code>；s04 把权限逻辑移动到 <code>permission_hook</code>，主循环只触发 <code>PreToolUse</code>。</p>
+          </details>
+          <br>
+          <details>
+            <summary>4. 新增一个“工具耗时统计”功能应该改哪里？</summary>
+            <p>优先新增 hook，例如在 <code>PreToolUse</code> 记录开始时间，在 <code>PostToolUse</code> 计算耗时，而不是把统计逻辑直接写进主循环。</p>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section class="footer">
+      <strong>复习路线：</strong>先记住四个事件点，再理解 <code>HOOKS → register_hook → trigger_hooks</code>，最后看 <code>agent_loop</code> 如何用 <code>PreToolUse</code> 和 <code>PostToolUse</code> 把工具执行前后串起来。
+    </section>
+  </main>
+</body>
+</html>

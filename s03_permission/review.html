@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>s03 Permission 复习笔记</title>
+  <style>
+    :root {
+      --bg: #10130f;
+      --panel: #f5ead2;
+      --panel-2: #ead9b7;
+      --ink: #1f241c;
+      --muted: #6d6658;
+      --green: #6f8f4e;
+      --red: #b55242;
+      --yellow: #d7a94f;
+      --blue: #4e7896;
+      --line: rgba(31, 36, 28, .18);
+      --shadow: 0 24px 80px rgba(0, 0, 0, .38);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(215, 169, 79, .24), transparent 28rem),
+        radial-gradient(circle at 88% 16%, rgba(78, 120, 150, .22), transparent 30rem),
+        linear-gradient(135deg, #151811 0%, #0d100c 100%);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .2;
+      background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, black, transparent 85%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0 72px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 34px;
+      padding: 56px;
+      background:
+        linear-gradient(120deg, rgba(245, 234, 210, .98), rgba(234, 217, 183, .94)),
+        repeating-linear-gradient(-8deg, transparent 0 18px, rgba(31,36,28,.04) 18px 19px);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(245, 234, 210, .45);
+    }
+
+    .hero::after {
+      content: "PERMISSION";
+      position: absolute;
+      right: -18px;
+      bottom: -30px;
+      font: 900 92px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -6px;
+      color: rgba(31, 36, 28, .06);
+      transform: rotate(-4deg);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      font: 700 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255,255,255,.28);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(111, 143, 78, .16);
+    }
+
+    h1 {
+      margin: 26px 0 16px;
+      max-width: 820px;
+      font-size: clamp(42px, 7vw, 88px);
+      line-height: .9;
+      letter-spacing: -0.07em;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 720px;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1.8;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 42px;
+    }
+
+    .gate-card {
+      position: relative;
+      min-height: 178px;
+      padding: 22px;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.24);
+      backdrop-filter: blur(8px);
+    }
+
+    .gate-card strong {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .gate-card h2 {
+      margin: 18px 0 10px;
+      font-size: 26px;
+      line-height: 1.05;
+      letter-spacing: -.04em;
+    }
+
+    .gate-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .tag {
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+    }
+
+    .red { background: var(--red); }
+    .yellow { background: var(--yellow); }
+    .green { background: var(--green); }
+
+    .section {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .side-title {
+      position: sticky;
+      top: 24px;
+      color: #f5ead2;
+      padding: 24px 8px;
+    }
+
+    .side-title h2 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1;
+      letter-spacing: -.05em;
+    }
+
+    .side-title p {
+      margin: 0;
+      color: rgba(245, 234, 210, .68);
+      line-height: 1.75;
+    }
+
+    .content-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .note {
+      border-radius: 28px;
+      padding: 28px;
+      background: rgba(245, 234, 210, .96);
+      border: 1px solid rgba(245, 234, 210, .5);
+      box-shadow: 0 16px 45px rgba(0,0,0,.22);
+    }
+
+    .note h3 {
+      margin: 0 0 14px;
+      font-size: 26px;
+      letter-spacing: -.04em;
+    }
+
+    .note p, .note li {
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 16px;
+    }
+
+    .note ul {
+      margin: 12px 0 0;
+      padding-left: 20px;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .step {
+      position: relative;
+      min-height: 96px;
+      padding: 16px;
+      border-radius: 18px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+
+    .step b {
+      display: block;
+      margin-bottom: 9px;
+      color: var(--ink);
+      font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+      font-size: 17px;
+    }
+
+    .code {
+      overflow: auto;
+      border-radius: 22px;
+      margin-top: 16px;
+      padding: 20px;
+      color: #f5ead2;
+      background: #161a14;
+      border: 1px solid rgba(245,234,210,.16);
+      font: 14px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .code .k { color: #e7c06a; }
+    .code .s { color: #9fc17a; }
+    .code .c { color: #8b8f83; }
+    .code .r { color: #e08173; }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .mini {
+      border-radius: 22px;
+      padding: 22px;
+      background: rgba(255,255,255,.28);
+      border: 1px solid var(--line);
+    }
+
+    .mini h4 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    .quiz {
+      display: grid;
+      gap: 12px;
+      counter-reset: quiz;
+    }
+
+    details {
+      border-radius: 18px;
+      background: rgba(255,255,255,.34);
+      border: 1px solid var(--line);
+      padding: 16px 18px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    details p {
+      margin: 12px 0 0;
+    }
+
+    .memory-strip {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 18px;
+    }
+
+    .big-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+      border-radius: 28px;
+      background: #151914;
+      color: #f5ead2;
+      font-size: clamp(88px, 16vw, 190px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: -.15em;
+      box-shadow: inset 0 0 0 1px rgba(245,234,210,.14);
+    }
+
+    .footer {
+      margin-top: 34px;
+      padding: 28px;
+      border-radius: 28px;
+      color: rgba(245,234,210,.74);
+      border: 1px solid rgba(245,234,210,.16);
+      background: rgba(245,234,210,.06);
+      line-height: 1.8;
+    }
+
+    @media (max-width: 900px) {
+      .hero { padding: 32px; }
+      .hero-grid, .section, .flow, .compare, .memory-strip { grid-template-columns: 1fr; }
+      .side-title { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow"><span class="dot"></span> s03_permission / review note</div>
+      <h1>工具执行前的三道权限关卡</h1>
+      <p class="subtitle">这份笔记用来复习 <strong>code.py</strong> 的权限系统：它没有重写 agent，只是在每次工具调用真正执行前，插入一个 <strong>check_permission(block)</strong>。</p>
+
+      <div class="hero-grid">
+        <article class="gate-card">
+          <span class="tag red">1</span>
+          <strong>Gate One</strong>
+          <h2>硬性拒绝</h2>
+          <p>命中黑名单就直接拦截，例如 <code>sudo</code>、<code>rm -rf /</code>、<code>mkfs</code>。</p>
+        </article>
+        <article class="gate-card">
+          <span class="tag yellow">2</span>
+          <strong>Gate Two</strong>
+          <h2>规则匹配</h2>
+          <p>根据工具名和参数判断是否有风险，例如写到工作区外、bash 里包含删除片段。</p>
+        </article>
+        <article class="gate-card">
+          <span class="tag green">3</span>
+          <strong>Gate Three</strong>
+          <h2>用户审批</h2>
+          <p>命中规则后暂停，让用户输入 y/yes 才继续执行。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side-title">
+        <h2>整体流程</h2>
+        <p>记住一句话：模型可以请求工具，但工具是否执行，要先经过权限管道。</p>
+      </aside>
+      <div class="content-stack">
+        <article class="note">
+          <h3>从 Tool Call 到 Exec</h3>
+          <div class="flow">
+            <div class="step"><b>Tool call</b>模型返回 tool_use block</div>
+            <div class="step"><b>Gate 1</b>bash 先查 DENY_LIST</div>
+            <div class="step"><b>Gate 2</b>调用 check_rules 匹配规则</div>
+            <div class="step"><b>Gate 3</b>必要时 ask_user</div>
+            <div class="step"><b>Exec</b>通过后调用 handler</div>
+          </div>
+          <pre class="code"><span class="c"># agent_loop 里的关键插入点</span>
+<span class="k">if</span> <span class="k">not</span> check_permission(block):
+    results.append({
+        <span class="s">"type"</span>: <span class="s">"tool_result"</span>,
+        <span class="s">"content"</span>: <span class="s">"Permission denied."</span>
+    })
+    <span class="k">continue</span></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side-title">
+        <h2>核心代码块</h2>
+        <p>复习时重点看四个函数/变量：DENY_LIST、PERMISSION_RULES、check_rules、ask_user。</p>
+      </aside>
+      <div class="content-stack">
+        <article class="note">
+          <h3>1. DENY_LIST：绝对不允许</h3>
+          <p>这是第一道门。它只在 bash 工具上触发，用字符串包含判断快速拦截极高风险命令。</p>
+          <pre class="code">DENY_LIST = [<span class="s">"rm -rf /"</span>, <span class="s">"sudo"</span>, <span class="s">"shutdown"</span>, <span class="s">"reboot"</span>, <span class="s">"mkfs"</span>]
+
+<span class="k">def</span> check_deny_list(command):
+    <span class="k">for</span> pattern <span class="k">in</span> DENY_LIST:
+        <span class="k">if</span> pattern <span class="k">in</span> command:
+            <span class="k">return</span> <span class="s">"Blocked..."</span>
+    <span class="k">return</span> None</pre>
+        </article>
+
+        <article class="note">
+          <h3>2. PERMISSION_RULES：命中后需要用户确认</h3>
+          <p>这不是黑名单，而是“需要审批”的规则表。每条规则都有三个字段：适用工具、检查函数、提示信息。</p>
+          <div class="compare">
+            <div class="mini">
+              <h4>写文件风险</h4>
+              <p><code>write_file</code> 和 <code>edit_file</code> 如果目标路径不在 <code>WORKDIR</code> 内，就提示 <strong>Writing outside workspace</strong>。</p>
+            </div>
+            <div class="mini">
+              <h4>bash 风险</h4>
+              <p><code>bash</code> 命令中包含 <code>rm </code>、<code>&gt; /etc/</code>、<code>chmod 777</code> 时，提示 <strong>Potentially destructive command</strong>。</p>
+            </div>
+          </div>
+          <pre class="code">PERMISSION_RULES = [
+    {
+      <span class="s">"tools"</span>: [<span class="s">"write_file"</span>, <span class="s">"edit_file"</span>],
+      <span class="s">"check"</span>: <span class="k">lambda</span> args: path_outside_workdir,
+      <span class="s">"message"</span>: <span class="s">"Writing outside workspace"</span>
+    },
+    {
+      <span class="s">"tools"</span>: [<span class="s">"bash"</span>],
+      <span class="s">"check"</span>: <span class="k">lambda</span> args: contains_risky_keyword,
+      <span class="s">"message"</span>: <span class="s">"Potentially destructive command"</span>
+    }
+]</pre>
+        </article>
+
+        <article class="note">
+          <h3>3. check_rules：遍历规则，返回原因</h3>
+          <p>它做两步判断：当前工具是否在规则的 <code>tools</code> 里；如果在，再执行该规则的 <code>check(args)</code>。</p>
+          <pre class="code"><span class="k">def</span> check_rules(tool_name, args):
+    <span class="k">for</span> rule <span class="k">in</span> PERMISSION_RULES:
+        <span class="k">if</span> tool_name <span class="k">in</span> rule[<span class="s">"tools"</span>] <span class="k">and</span> rule[<span class="s">"check"</span>](args):
+            <span class="k">return</span> rule[<span class="s">"message"</span>]
+    <span class="k">return</span> None</pre>
+        </article>
+
+        <article class="note">
+          <h3>4. ask_user：真正的人类确认点</h3>
+          <p><code>ask_user()</code> 不负责判断风险。它只负责展示原因、展示工具参数，然后读取用户输入。</p>
+          <pre class="code"><span class="k">def</span> ask_user(tool_name, args, reason):
+    print(reason)
+    print(<span class="s">f"Tool: {tool_name}({args})"</span>)
+    choice = input(<span class="s">"Allow? [y/N] "</span>).strip().lower()
+    <span class="k">return</span> <span class="s">"allow"</span> <span class="k">if</span> choice <span class="k">in</span> (<span class="s">"y"</span>, <span class="s">"yes"</span>) <span class="k">else</span> <span class="s">"deny"</span></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <aside class="side-title">
+        <h2>记忆卡片</h2>
+        <p>适合考前快速扫一遍：谁判断？谁询问？谁执行？</p>
+      </aside>
+      <div class="content-stack">
+        <div class="memory-strip">
+          <article class="note">
+            <h3>一句话总览</h3>
+            <p><strong>check_permission</strong> 是总闸门：先查硬拒绝，再查规则，命中规则就 ask_user，通过后才执行工具 handler。</p>
+            <ul>
+              <li><strong>DENY_LIST</strong>：直接拒绝，不问用户。</li>
+              <li><strong>PERMISSION_RULES</strong>：不是拒绝，是触发审批。</li>
+              <li><strong>ask_user</strong>：只做人机交互，不判断规则。</li>
+              <li><strong>agent_loop</strong>：把权限检查插到工具执行前。</li>
+            </ul>
+          </article>
+          <div class="big-number">3</div>
+        </div>
+
+        <article class="note">
+          <h3>自测题</h3>
+          <div class="quiz">
+            <details>
+              <summary>1. User Approval 是在哪里触发的？</summary>
+              <p>在 <code>check_permission()</code> 中。它先调用 <code>check_rules()</code>，如果返回 reason，就调用 <code>ask_user()</code>。</p>
+            </details>
+            <details>
+              <summary>2. ask_user() 自己会判断命令危险吗？</summary>
+              <p>不会。它只负责打印提示并读取用户输入。危险判断由 DENY_LIST 和 PERMISSION_RULES 完成。</p>
+            </details>
+            <details>
+              <summary>3. write_file 写到工作区外会发生什么？</summary>
+              <p>会命中 PERMISSION_RULES，提示用户审批；同时底层 <code>safe_path()</code> 也会保护路径不能逃出 WORKDIR。</p>
+            </details>
+            <details>
+              <summary>4. 命中 DENY_LIST 和命中 PERMISSION_RULES 有什么区别？</summary>
+              <p>DENY_LIST 是直接拒绝；PERMISSION_RULES 是暂停并询问用户是否允许。</p>
+            </details>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="footer">
+      <strong>复习路线：</strong>先看 agent_loop 里的插入点，再看 check_permission 的分支，最后回头理解 DENY_LIST、PERMISSION_RULES、ask_user 分别承担什么职责。
+    </section>
+  </main>
+</body>
+</html>
